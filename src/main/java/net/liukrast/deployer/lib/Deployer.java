@@ -29,7 +29,7 @@ public class Deployer {
         NeoForge.EVENT_BUS.addListener(PanelUpdateQueue::neighborNotify);
         NeoForge.EVENT_BUS.addListener(PanelUpdateQueue::vanillaGameEvent);
         DeployerPanelConnections.register(bus);
-        DeployerDataComponents.register(bus);
+        DeployerDataComponentTypes.register(bus);
         DeployerItems.register(bus);
         DeployerPartialModels.init();
         DeployerPackets.register();

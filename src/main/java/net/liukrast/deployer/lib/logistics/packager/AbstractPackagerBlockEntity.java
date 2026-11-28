@@ -29,7 +29,7 @@ import net.liukrast.deployer.lib.mixin.accessors.PackagerBlockEntityAccessor;
 import net.liukrast.deployer.lib.mixinExtensions.LLBExtension;
 import net.liukrast.deployer.lib.mixinExtensions.RPQExtension;
 import net.liukrast.deployer.lib.mixinExtensions.VITBExtension;
-import net.liukrast.deployer.lib.registry.DeployerDataComponents;
+import net.liukrast.deployer.lib.registry.DeployerDataComponentTypes;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.item.ItemStack;
@@ -368,7 +368,7 @@ public abstract class AbstractPackagerBlockEntity<K,V,H> extends PackagerBlockEn
         if (requestQueue) {
             GenericPackageItem.setOrder(type, createdBox, fixedOrderId, linkIndexInOrder, finalLinkInOrder, packageIndexAtLink,
                     finalPackageAtLink, orderContext);
-            createdBox.set(DeployerDataComponents.ORDER_STOCK_TYPE_DATA, new OrderStockTypeData(index, isFinal));
+            createdBox.set(DeployerDataComponentTypes.ORDER_STOCK_TYPE_DATA, new OrderStockTypeData(index, isFinal));
         }
         if (!requestQueue && !signBasedAddress.isBlank())
             PackageItem.addAddress(createdBox, signBasedAddress);

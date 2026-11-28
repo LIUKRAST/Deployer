@@ -17,7 +17,7 @@ import net.liukrast.deployer.lib.logistics.packager.GenericPackageItem;
 import net.liukrast.deployer.lib.logistics.packager.GenericRepackageHelper;
 import net.liukrast.deployer.lib.logistics.packager.StockInventoryType;
 import net.liukrast.deployer.lib.mixinExtensions.RBEExtension;
-import net.liukrast.deployer.lib.registry.DeployerDataComponents;
+import net.liukrast.deployer.lib.registry.DeployerDataComponentTypes;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.items.IItemHandler;
@@ -131,7 +131,7 @@ public class RepackagerBlockEntityMixin implements RBEExtension {
             @Local(name = "extracted") ItemStack extracted,
             @Share("typeIndex") LocalIntRef typeIndex
     ) {
-        typeIndex.set(extracted.getOrDefault(DeployerDataComponents.ORDER_STOCK_TYPE_DATA, OrderStockTypeData.EMPTY).index());
+        typeIndex.set(extracted.getOrDefault(DeployerDataComponentTypes.ORDER_STOCK_TYPE_DATA, OrderStockTypeData.EMPTY).index());
     }
 
 
@@ -145,7 +145,7 @@ public class RepackagerBlockEntityMixin implements RBEExtension {
             @Local(name = "extracted") ItemStack extracted,
             @Share("typeIndex") LocalIntRef typeIndex
     ) {
-        int index = extracted.getOrDefault(DeployerDataComponents.ORDER_STOCK_TYPE_DATA, OrderStockTypeData.EMPTY).index();
+        int index = extracted.getOrDefault(DeployerDataComponentTypes.ORDER_STOCK_TYPE_DATA, OrderStockTypeData.EMPTY).index();
         return index != typeIndex.get() || original;
     }
 

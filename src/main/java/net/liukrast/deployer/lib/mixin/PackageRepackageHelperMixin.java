@@ -6,7 +6,7 @@ import com.llamalad7.mixinextras.sugar.ref.LocalRef;
 import com.simibubi.create.content.logistics.BigItemStack;
 import com.simibubi.create.content.logistics.packager.repackager.PackageRepackageHelper;
 import net.liukrast.deployer.lib.logistics.OrderStockTypeData;
-import net.liukrast.deployer.lib.registry.DeployerDataComponents;
+import net.liukrast.deployer.lib.registry.DeployerDataComponentTypes;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.item.ItemStack;
 import org.spongepowered.asm.mixin.Mixin;
@@ -26,7 +26,7 @@ public class PackageRepackageHelperMixin {
             @Share("stock_data") LocalRef<OrderStockTypeData> extraData,
             @Local(name = "box") ItemStack box
     ) {
-        var order = box.getOrDefault(DeployerDataComponents.ORDER_STOCK_TYPE_DATA, OrderStockTypeData.EMPTY);
+        var order = box.getOrDefault(DeployerDataComponentTypes.ORDER_STOCK_TYPE_DATA, OrderStockTypeData.EMPTY);
         extraData.set(order);
     }
 
@@ -38,6 +38,6 @@ public class PackageRepackageHelperMixin {
             @Share("stock_data") LocalRef<OrderStockTypeData> extraData,
             @Local(name = "box") BigItemStack box
     ) {
-        if(extraData.get() != null) box.stack.set(DeployerDataComponents.ORDER_STOCK_TYPE_DATA, extraData.get());
+        if(extraData.get() != null) box.stack.set(DeployerDataComponentTypes.ORDER_STOCK_TYPE_DATA, extraData.get());
     }
 }

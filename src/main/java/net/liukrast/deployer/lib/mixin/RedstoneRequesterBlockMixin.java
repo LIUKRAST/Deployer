@@ -5,7 +5,7 @@ import com.simibubi.create.content.logistics.redstoneRequester.RedstoneRequester
 import net.liukrast.deployer.lib.logistics.packager.StockInventoryType;
 import net.liukrast.deployer.lib.logistics.stockTicker.GenericOrderContained;
 import net.liukrast.deployer.lib.mixinExtensions.RRBEExtension;
-import net.liukrast.deployer.lib.registry.DeployerDataComponents;
+import net.liukrast.deployer.lib.registry.DeployerDataComponentTypes;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
@@ -20,7 +20,7 @@ public class RedstoneRequesterBlockMixin {
     @SuppressWarnings("unchecked")
     @Inject(method = "lambda$setPlacedBy$1", at = @At(value = "INVOKE", target = "Lcom/simibubi/create/content/logistics/redstoneRequester/AutoRequestData;encodedRequest()Lcom/simibubi/create/content/logistics/stockTicker/PackageOrderWithCrafts;"))
     private static void lambda$setPlacedBy$1(Level pLevel, Player player, BlockPos requesterPos, ItemStack pStack, RedstoneRequesterBlockEntity rrbe, CallbackInfo ci) {
-        var extraData = pStack.get(DeployerDataComponents.EXTRA_REQUEST_DATA.get());
+        var extraData = pStack.get(DeployerDataComponentTypes.EXTRA_REQUEST_DATA.get());
         if(extraData == null) return;
         extraData.forEach((key, val) -> ((RRBEExtension)rrbe).deployer$setEncodedRequest((StockInventoryType<?, Object, ?>) key,(GenericOrderContained<Object>) val));
     }

@@ -5,7 +5,7 @@ import com.simibubi.create.content.logistics.packager.PackagerBlockEntity;
 import com.simibubi.create.content.logistics.packager.PackagingRequest;
 import net.liukrast.deployer.lib.logistics.OrderStockTypeData;
 import net.liukrast.deployer.lib.mixinExtensions.PRExtension;
-import net.liukrast.deployer.lib.registry.DeployerDataComponents;
+import net.liukrast.deployer.lib.registry.DeployerDataComponentTypes;
 import net.minecraft.world.item.ItemStack;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
@@ -26,6 +26,6 @@ public class PackagerBlockEntitySendMixin {
     private void deployer$flagMixedOrderBox(List<PackagingRequest> queuedRequests, CallbackInfo ci, @Local(name = "createdBox") ItemStack createdBox, @Local(name = "nextRequest") PackagingRequest nextRequest) {
         //noinspection DataFlowIssue
         if(!PRExtension.class.cast(nextRequest).deployer$isFlagged()) return;
-        createdBox.set(DeployerDataComponents.ORDER_STOCK_TYPE_DATA.get(), new OrderStockTypeData(0, false));
+        createdBox.set(DeployerDataComponentTypes.ORDER_STOCK_TYPE_DATA.get(), new OrderStockTypeData(0, false));
     }
 }

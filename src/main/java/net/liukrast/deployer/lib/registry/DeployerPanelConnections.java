@@ -14,14 +14,14 @@ import org.jetbrains.annotations.ApiStatus;
  * */
 public class DeployerPanelConnections {
     private DeployerPanelConnections() {}
-    private static final DeferredRegister<PanelConnection<?>> CONNECTIONS = DeferredRegister.create(DeployerRegistries.PANEL_CONNECTION, Deployer.CONSTANTS.getModId());
+    private static final DeferredRegister<PanelConnection<?>> REGISTER = DeferredRegister.create(DeployerRegistries.PANEL_CONNECTION, Deployer.CONSTANTS.getModId());
 
-    public static final DeferredHolder<PanelConnection<?>, PanelConnection<StockConnection<?>>> STOCK_CONNECTION = CONNECTIONS.register("stock_connection", () -> new PanelConnection<>(ConnectionLine.createStatic(0x888898, false, true)));
-    public static final DeferredHolder<PanelConnection<?>, PanelConnection<Boolean>> REDSTONE = CONNECTIONS.register("redstone", () -> new PanelConnection<>(bl -> ConnectionLine.pack(bl ? 0xEF0000 : 0x580101)));
-    public static final DeferredHolder<PanelConnection<?>, PanelConnection<Float>> NUMBERS = CONNECTIONS.register("numbers", () -> new PanelConnection<>(ConnectionLine.createStatic(0x4572e3, false, true)));
-    public static final DeferredHolder<PanelConnection<?>, PanelConnection<String>> STRING = CONNECTIONS.register("string", () -> new PanelConnection<>(ConnectionLine.createStatic(0xFFFFFF, true, false)));
+    public static final DeferredHolder<PanelConnection<?>, PanelConnection<StockConnection<?>>> STOCK_CONNECTION = REGISTER.register("stock_connection", () -> new PanelConnection<>(ConnectionLine.createStatic(0x888898, false, true)));
+    public static final DeferredHolder<PanelConnection<?>, PanelConnection<Boolean>> REDSTONE = REGISTER.register("redstone", () -> new PanelConnection<>(bl -> ConnectionLine.pack(bl ? 0xEF0000 : 0x580101)));
+    public static final DeferredHolder<PanelConnection<?>, PanelConnection<Float>> NUMBERS = REGISTER.register("numbers", () -> new PanelConnection<>(ConnectionLine.createStatic(0x4572e3, false, true)));
+    public static final DeferredHolder<PanelConnection<?>, PanelConnection<String>> STRING = REGISTER.register("string", () -> new PanelConnection<>(ConnectionLine.createStatic(0xFFFFFF, true, false)));
     @ApiStatus.Internal
     public static void register(IEventBus eventBus) {
-        CONNECTIONS.register(eventBus);
+        REGISTER.register(eventBus);
     }
 }

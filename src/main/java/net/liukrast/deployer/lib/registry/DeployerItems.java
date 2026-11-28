@@ -10,15 +10,15 @@ import net.neoforged.neoforge.registries.DeferredRegister;
 public class DeployerItems {
     private DeployerItems() {}
 
-    private static final DeferredRegister.Items ITEMS = DeferredRegister.createItems(Deployer.CONSTANTS.getModId());
+    private static final DeferredRegister.Items REGISTER = DeferredRegister.createItems(Deployer.CONSTANTS.getModId());
 
     static {
         for(PackageStyles.PackageStyle style : DeployerPackages.STYLES) {
-            ITEMS.register(style.getItemId().getPath(), () -> new PackageItem(new Item.Properties().stacksTo(1), style));
+            REGISTER.register(style.getItemId().getPath(), () -> new PackageItem(new Item.Properties().stacksTo(1), style));
         }
     }
 
     public static void register(IEventBus eventBus) {
-        ITEMS.register(eventBus);
+        REGISTER.register(eventBus);
     }
 }

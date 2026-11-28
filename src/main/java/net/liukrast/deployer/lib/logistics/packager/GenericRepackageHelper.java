@@ -5,7 +5,7 @@ import com.simibubi.create.content.logistics.box.PackageItem;
 import net.liukrast.deployer.lib.logistics.GenericPackageOrderData;
 import net.liukrast.deployer.lib.logistics.OrderStockTypeData;
 import net.liukrast.deployer.lib.logistics.stockTicker.GenericOrderContained;
-import net.liukrast.deployer.lib.registry.DeployerDataComponents;
+import net.liukrast.deployer.lib.registry.DeployerDataComponentTypes;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.item.ItemStack;
 
@@ -51,7 +51,7 @@ public class GenericRepackageHelper {
         if (li != null) {
             for (ItemStack box : li) {
                 address = PackageItem.getAddress(box);
-                var c = box.get(DeployerDataComponents.ORDER_STOCK_TYPE_DATA);
+                var c = box.get(DeployerDataComponentTypes.ORDER_STOCK_TYPE_DATA);
                 if (c != null) typeData = c;
                 var comp = type.packageHandler().packageOrderData();
                 if (box.has(comp)) {
@@ -147,7 +147,7 @@ public class GenericRepackageHelper {
 
         for (BigItemStack box : exportingPackages) {
             PackageItem.addAddress(box.stack, address);
-            if (typeData != null) box.stack.set(DeployerDataComponents.ORDER_STOCK_TYPE_DATA, typeData);
+            if (typeData != null) box.stack.set(DeployerDataComponentTypes.ORDER_STOCK_TYPE_DATA, typeData);
         }
 
         for (int i = 0; i < exportingPackages.size(); i++) {
