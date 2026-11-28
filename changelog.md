@@ -1,6 +1,6 @@
 Changes
 - Gauges update their targets through a queue instead of a recursive call: a gauge notified several times before it updates updates once, and long chains no longer risk a stack overflow. Targets are still updated within the same tick
-- Loops of gauges run as a steady 20 Hz clock: a gauge updated again in the same tick updates on the next tick. Before, a loop updated up to `factoryPanelMaxCyclesPerTick` times in a tick and then stopped until the next lazy tick (about half a second)
+- Loops of gauges run as a steady 20 Hz clock: a gauge reached again by its own update updates on the next tick. Before, a loop updated up to `factoryPanelMaxCyclesPerTick` times in a tick and then stopped until the next lazy tick (about half a second). Gauges fed by a loop follow it in the same tick
 - Gauges reading blocks through extra connections (levers, buttons, signs and other blocks registered by addons) update as soon as the block changes, instead of up to half a second later
 
 For developers

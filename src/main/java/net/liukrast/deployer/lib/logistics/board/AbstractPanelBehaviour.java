@@ -433,9 +433,14 @@ public abstract class AbstractPanelBehaviour extends FactoryPanelBehaviour imple
 
     @Override
     public final void checkForRedstoneInput() {
+        PanelUpdateQueue queue = PanelUpdateQueue.getOrNull(getWorld());
+        if(queue != null && !queue.isUpdating(getPanelPosition())) {
+            // Lazy ticks and direct calls go through the queue too, so a panel is updated once per drain, see PanelUpdateQueue
+            queue.enqueue(getPanelPosition());
+            return;
+        }
         if(cycled >= DeployerConfig.Server.FACTORY_PANEL_MAX_CYCLES_PER_TICK.getAsInt()) {
             // Loops of panels keep running one tick later instead of stopping until the next lazy tick
-            PanelUpdateQueue queue = PanelUpdateQueue.getOrNull(getWorld());
             if(queue != null) queue.defer(getPanelPosition());
             return;
         }

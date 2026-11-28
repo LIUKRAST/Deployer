@@ -19,9 +19,11 @@ import java.util.*;
  * Delivers panel updates on the server without recursion.
  * <p>
  * {@link AbstractPanelBehaviour#notifyOutputs()} queues its targets here and the queue is drained right away, so targets
- * are still updated within the same tick. A panel queued several times before it is updated is updated once.
- * A panel already updated by the queue in this tick is deferred to the next tick, so a loop of gauges advances one
- * step per tick (20 Hz) instead of spinning until {@code factoryPanelMaxCyclesPerTick} and stopping until the next lazy tick.
+ * are still updated within the same tick. Every server update of an {@link AbstractPanelBehaviour} goes through the queue,
+ * lazy ticks included. A panel queued several times before it is updated is updated once.
+ * A panel reached again within the same drain is deferred to the next tick, so a loop of gauges advances one
+ * step per drain (20 Hz) instead of spinning until {@code factoryPanelMaxCyclesPerTick} and stopping until the next lazy tick.
+ * Panels updated by an earlier drain of the same tick can be updated again, so a chain fed by a loop never falls a tick behind.
  * <p>
  * It also indexes the blocks read through extra connections, so that {@link net.liukrast.deployer.lib.logistics.board.connection.PanelConnection#notifySource}
  * and block changes update the panels reading them right away, instead of waiting for their lazy tick.
@@ -33,9 +35,10 @@ public final class PanelUpdateQueue {
     private final ServerLevel level;
     private final Set<FactoryPanelPosition> pending = new LinkedHashSet<>();
     private final Set<FactoryPanelPosition> nextTick = new LinkedHashSet<>();
-    private final Set<FactoryPanelPosition> updatedThisTick = new HashSet<>();
+    private final Set<FactoryPanelPosition> updatedThisDrain = new HashSet<>();
     private final Map<BlockPos, Set<FactoryPanelPosition>> sources = new HashMap<>();
     private boolean draining;
+    private FactoryPanelPosition current;
 
     private PanelUpdateQueue(ServerLevel level) {
         this.level = level;
@@ -71,22 +74,37 @@ public final class PanelUpdateQueue {
     private void drain() {
         if (draining) return;
         draining = true;
+        updatedThisDrain.clear();
         try {
             while (!pending.isEmpty()) {
                 Iterator<FactoryPanelPosition> iterator = pending.iterator();
                 FactoryPanelPosition pos = iterator.next();
                 iterator.remove();
                 if (!level.isLoaded(pos.pos())) continue;
-                if (!updatedThisTick.add(pos)) {
+                if (!updatedThisDrain.add(pos)) {
                     nextTick.add(pos);
                     continue;
                 }
                 FactoryPanelBehaviour behaviour = FactoryPanelBehaviour.at(level, pos);
-                if (behaviour != null) behaviour.checkForRedstoneInput();
+                if (behaviour == null) continue;
+                current = pos;
+                try {
+                    behaviour.checkForRedstoneInput();
+                } finally {
+                    current = null;
+                }
             }
         } finally {
             draining = false;
+            updatedThisDrain.clear();
         }
+    }
+
+    /**
+     * @return {@code true} if the queue is updating the panel at {@code pos} right now
+     */
+    public boolean isUpdating(FactoryPanelPosition pos) {
+        return pos.equals(current);
     }
 
     /**
@@ -125,12 +143,6 @@ public final class PanelUpdateQueue {
     }
 
     /* EVENTS */
-
-    public static void levelTickPre(LevelTickEvent.Pre event) {
-        if (!(event.getLevel() instanceof ServerLevel level)) return;
-        PanelUpdateQueue queue = QUEUES.get(level);
-        if (queue != null) queue.updatedThisTick.clear();
-    }
 
     public static void levelTickPost(LevelTickEvent.Post event) {
         if (!(event.getLevel() instanceof ServerLevel level)) return;
