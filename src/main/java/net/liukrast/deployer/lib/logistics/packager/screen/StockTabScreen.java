@@ -5,6 +5,7 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.simibubi.create.AllSoundEvents;
 import com.simibubi.create.compat.Mods;
 import com.simibubi.create.compat.jei.CreateJEI;
+import com.simibubi.create.content.logistics.stockTicker.StockKeeperRequestMenu;
 import com.simibubi.create.content.logistics.stockTicker.StockKeeperRequestScreen;
 import com.simibubi.create.content.trains.station.NoShadowFontWrapper;
 import com.simibubi.create.foundation.gui.AllGuiTextures;
@@ -86,23 +87,39 @@ public abstract class StockTabScreen<K,V> extends KeeperTabScreen implements Pro
     protected AbstractInventorySummary<K,V> forcedEntries;
 
     public StockTabScreen(KeeperSourceContext context, Component title, Item icon, StockInventoryType<K, V,?> type) {
-        super(context, title, icon);
+        this(context, null, title, icon, type);
+    }
+
+    /**
+     * @deprecated Kept so that tabs built against Deployer 0.1 keep working. Use {@link #StockTabScreen(KeeperSourceContext, Component, Item, StockInventoryType)}
+     */
+    @SuppressWarnings("removal")
+    @Deprecated(since = "1.0.1", forRemoval = true)
+    public StockTabScreen(KeeperSourceContext context, @Nullable StockKeeperRequestMenu menu, Component title, Item icon, StockInventoryType<K, V,?> type) {
+        super(context, menu, title, icon);
         this.type = type;
         hiddenCategories =
                 new HashSet<>(context.getHiddenCategoriesByPlayer().getOrDefault(context.getPlayer().getUUID(), List.of()));
         forcedEntries = type.networkHandler().createSummary();
     }
 
+    /**
+     * @deprecated Kept so that tabs built against Deployer 0.1 keep working. Use {@link #StockTabScreen(KeeperSourceContext, Item, StockInventoryType)}
+     */
+    @Deprecated(since = "1.0.1", forRemoval = true)
+    public StockTabScreen(KeeperSourceContext context, @Nullable StockKeeperRequestMenu menu, Item icon, StockInventoryType<K,V,?> type) {
+        this(context, menu, defaultTitle(type), icon, type);
+    }
+
+    private static Component defaultTitle(StockInventoryType<?,?,?> type) {
+        return Component.translatable(
+                "stock_inventory_type."
+                        + Objects.requireNonNull(DeployerRegistries.STOCK_INVENTORY.getKey(type)).getNamespace()
+                        + "." + Objects.requireNonNull(DeployerRegistries.STOCK_INVENTORY.getKey(type)).getPath());
+    }
+
     public StockTabScreen(KeeperSourceContext context, Item icon, StockInventoryType<K,V,?> type) {
-        this(
-                context,
-                Component.translatable(
-                        "stock_inventory_type."
-                                + Objects.requireNonNull(DeployerRegistries.STOCK_INVENTORY.getKey(type)).getNamespace()
-                                + "." + Objects.requireNonNull(DeployerRegistries.STOCK_INVENTORY.getKey(type)).getPath()),
-                icon,
-                type
-        );
+        this(context, defaultTitle(type), icon, type);
     }
 
     /* IMPLEMENTATIONS */

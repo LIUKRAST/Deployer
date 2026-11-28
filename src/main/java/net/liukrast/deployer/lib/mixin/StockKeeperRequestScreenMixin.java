@@ -50,6 +50,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 import java.util.*;
+import java.util.stream.Stream;
 
 @Mixin(StockKeeperRequestScreen.class)
 public abstract class StockKeeperRequestScreenMixin extends AbstractSimiContainerScreen<StockKeeperRequestMenu> {
@@ -91,9 +92,10 @@ public abstract class StockKeeperRequestScreenMixin extends AbstractSimiContaine
     @Inject(method = "<init>", at = @At(value = "INVOKE", target = "Ljava/util/HashSet;<init>(Ljava/util/Collection;)V", ordinal = 0))
     private void init(StockKeeperRequestMenu container, Inventory inv, Component title, CallbackInfo ci) {
         if(deployer$context == null) deployer$context = KeeperSourceContext.of(blockEntity, inv.player);
-        deployer$tabs = ClientRegisterHelpers.getKeeperTabs()
-                .map(func -> func.apply(deployer$context))
-                .toList();
+        deployer$tabs = Stream.concat(
+                ClientRegisterHelpers.getKeeperTabs().map(func -> func.apply(deployer$context)),
+                ClientRegisterHelpers.getMenuKeeperTabs().map(func -> func.apply(deployer$context, container))
+        ).toList();
     }
 
     /* INIT */

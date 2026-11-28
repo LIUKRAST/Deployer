@@ -1,24 +1,40 @@
 package net.liukrast.deployer.lib.logistics.packager.screen;
 
+import com.simibubi.create.content.logistics.stockTicker.StockKeeperRequestMenu;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
 
 public class KeeperTabScreen extends Screen implements TabData {
     private final ItemStack icon;
     protected final KeeperSourceContext context;
+    /**
+     * @deprecated Only set by the deprecated constructor, {@code null} otherwise. Use {@link #context} instead
+     */
+    @Deprecated(since = "1.0.1", forRemoval = true)
+    protected final @Nullable StockKeeperRequestMenu menu;
 
     private int guiLeft,guiTop;
 
     public KeeperTabScreen(KeeperSourceContext context, Component title, Item icon) {
+        this(context, null, title, icon);
+    }
+
+    /**
+     * @deprecated Kept so that tabs built against Deployer 0.1 keep working. Use {@link #KeeperTabScreen(KeeperSourceContext, Component, Item)}
+     */
+    @Deprecated(since = "1.0.1", forRemoval = true)
+    public KeeperTabScreen(KeeperSourceContext context, @Nullable StockKeeperRequestMenu menu, Component title, Item icon) {
         super(title);
         this.icon = icon.getDefaultInstance();
         this.context = context;
+        this.menu = menu;
     }
 
     /**

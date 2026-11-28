@@ -7,6 +7,7 @@ import com.simibubi.create.content.kinetics.chainConveyor.ChainConveyorBlockEnti
 import com.simibubi.create.content.kinetics.chainConveyor.ChainConveyorPackage;
 import com.simibubi.create.content.logistics.box.PackageEntity;
 import com.simibubi.create.content.logistics.redstoneRequester.RedstoneRequesterMenu;
+import com.simibubi.create.content.logistics.stockTicker.StockKeeperRequestMenu;
 import dev.engine_room.flywheel.api.visualization.VisualizationContext;
 import net.createmod.catnip.render.SuperByteBuffer;
 import net.liukrast.deployer.lib.helper.client.PackageVisualExtension;
@@ -30,6 +31,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.function.BiFunction;
 import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
 import java.util.function.Function;
@@ -89,6 +91,15 @@ public class ClientRegisterHelpers {
         KEEPER_TABS.add(screenFactory);
     }
     /**
+     * Registers a Stock Keeper tab that needs the Stock Keeper menu. These tabs only show in the Stock Keeper screen,
+     * not in other screens that host tabs through {@link #getKeeperTabs()}
+     * @deprecated Kept so that mods built against Deployer 0.1 keep working. Use {@link #registerStockKeeperTab(Function)}
+     */
+    @Deprecated(since = "1.0.1", forRemoval = true)
+    public static void registerStockKeeperTab(BiFunction<KeeperSourceContext, StockKeeperRequestMenu, KeeperTabScreen> screenFactory) {
+        MENU_KEEPER_TABS.add(screenFactory);
+    }
+    /**
      * Registers a Redstone Requester tab for a stock inventory type
      */
     public static <V> void registerRedstoneRequesterTab(StockInventoryType<?, V, ?> type, RequesterFactory<V> factory) {
@@ -132,6 +143,8 @@ public class ClientRegisterHelpers {
     private static final List<ChainConveyorFactory> CHAIN_VISUALS = new ArrayList<>();
     private static final List<EntityFactory> ENTITY_VISUALS = new ArrayList<>();
     private static final List<Function<KeeperSourceContext, KeeperTabScreen>> KEEPER_TABS = new ArrayList<>();
+    @SuppressWarnings("removal")
+    private static final List<BiFunction<KeeperSourceContext, StockKeeperRequestMenu, KeeperTabScreen>> MENU_KEEPER_TABS = new ArrayList<>();
     private static final List<Consumer<AbstractPanelBehaviour>> PANEL_TICKERS = new ArrayList<>();
     private static final List<PanelRenderer> PANEL_RENDERERS = new ArrayList<>();
     private static final List<RequesterBuilder<?>> REQUESTER_TABS = new ArrayList<>();
@@ -181,6 +194,14 @@ public class ClientRegisterHelpers {
      * */
     public static Stream<Function<KeeperSourceContext, KeeperTabScreen>> getKeeperTabs() {
         return KEEPER_TABS.stream();
+    }
+
+    /**
+     * @return The tabs registered with the deprecated menu-based {@link #registerStockKeeperTab(BiFunction)}, for the Stock Keeper screen
+     * */
+    @ApiStatus.Internal
+    public static Stream<BiFunction<KeeperSourceContext, StockKeeperRequestMenu, KeeperTabScreen>> getMenuKeeperTabs() {
+        return MENU_KEEPER_TABS.stream();
     }
 
     @ApiStatus.Internal
