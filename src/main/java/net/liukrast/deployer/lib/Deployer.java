@@ -24,6 +24,7 @@ public class Deployer {
     public Deployer(IEventBus bus, ModContainer container) {
         bus.register(this);
         NeoForge.EVENT_BUS.addListener(this::loadLevel);
+        NeoForge.EVENT_BUS.addListener(PanelUpdateQueue::levelTickPre);
         NeoForge.EVENT_BUS.addListener(PanelUpdateQueue::levelTickPost);
         NeoForge.EVENT_BUS.addListener(PanelUpdateQueue::levelUnload);
         NeoForge.EVENT_BUS.addListener(PanelUpdateQueue::neighborNotify);

@@ -20,8 +20,8 @@ import java.util.*;
  * <p>
  * {@link AbstractPanelBehaviour#notifyOutputs()} queues its targets here and the queue is drained right away, so targets
  * are still updated within the same tick. A panel queued several times before it is updated is updated once.
- * A panel that reached {@code factoryPanelMaxCyclesPerTick} updates in a tick is deferred to the next tick instead of
- * being dropped, so loops of gauges keep running.
+ * A panel already updated by the queue in this tick is deferred to the next tick, so a loop of gauges advances one
+ * step per tick (20 Hz) instead of spinning until {@code factoryPanelMaxCyclesPerTick} and stopping until the next lazy tick.
  * <p>
  * It also indexes the blocks read through extra connections, so that {@link net.liukrast.deployer.lib.logistics.board.connection.PanelConnection#notifySource}
  * and block changes update the panels reading them right away, instead of waiting for their lazy tick.
@@ -33,6 +33,7 @@ public final class PanelUpdateQueue {
     private final ServerLevel level;
     private final Set<FactoryPanelPosition> pending = new LinkedHashSet<>();
     private final Set<FactoryPanelPosition> nextTick = new LinkedHashSet<>();
+    private final Set<FactoryPanelPosition> updatedThisTick = new HashSet<>();
     private final Map<BlockPos, Set<FactoryPanelPosition>> sources = new HashMap<>();
     private boolean draining;
 
@@ -76,6 +77,10 @@ public final class PanelUpdateQueue {
                 FactoryPanelPosition pos = iterator.next();
                 iterator.remove();
                 if (!level.isLoaded(pos.pos())) continue;
+                if (!updatedThisTick.add(pos)) {
+                    nextTick.add(pos);
+                    continue;
+                }
                 FactoryPanelBehaviour behaviour = FactoryPanelBehaviour.at(level, pos);
                 if (behaviour != null) behaviour.checkForRedstoneInput();
             }
@@ -120,6 +125,12 @@ public final class PanelUpdateQueue {
     }
 
     /* EVENTS */
+
+    public static void levelTickPre(LevelTickEvent.Pre event) {
+        if (!(event.getLevel() instanceof ServerLevel level)) return;
+        PanelUpdateQueue queue = QUEUES.get(level);
+        if (queue != null) queue.updatedThisTick.clear();
+    }
 
     public static void levelTickPost(LevelTickEvent.Post event) {
         if (!(event.getLevel() instanceof ServerLevel level)) return;
