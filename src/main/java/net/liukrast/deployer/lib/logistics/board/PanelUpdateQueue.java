@@ -53,6 +53,14 @@ public final class PanelUpdateQueue {
     }
 
     /**
+     * Updates the panels at {@code positions} within this tick, after all of them are queued
+     */
+    public void enqueueAll(Collection<FactoryPanelPosition> positions) {
+        pending.addAll(positions);
+        drain();
+    }
+
+    /**
      * Updates the panel at {@code pos} on the next tick
      */
     public void defer(FactoryPanelPosition pos) {

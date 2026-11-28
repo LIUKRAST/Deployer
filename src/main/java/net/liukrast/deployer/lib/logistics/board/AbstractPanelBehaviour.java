@@ -409,14 +409,14 @@ public abstract class AbstractPanelBehaviour extends FactoryPanelBehaviour imple
      */
     public final void notifyOutputs(boolean forced) {
         PanelUpdateQueue queue = PanelUpdateQueue.getOrNull(getWorld());
-        for(FactoryPanelPosition panelPos : targeting) {
+        if(queue != null) {
             // On the server targets go through a queue instead of a recursive call, see PanelUpdateQueue
-            if(queue != null) {
-                queue.enqueue(panelPos);
-                continue;
+            queue.enqueueAll(targeting);
+        } else {
+            for(FactoryPanelPosition panelPos : targeting) {
+                FactoryPanelBehaviour behaviour = FactoryPanelBehaviour.at(getWorld(), panelPos);
+                if(behaviour != null) behaviour.checkForRedstoneInput();
             }
-            FactoryPanelBehaviour behaviour = FactoryPanelBehaviour.at(getWorld(), panelPos);
-            if(behaviour != null) behaviour.checkForRedstoneInput();
         }
         for (FactoryPanelConnection connection : targetedByLinks.values()) {
             BlockPos pos = connection.from.pos();
