@@ -29,6 +29,7 @@ import net.liukrast.deployer.lib.logistics.IPromiseVisuals;
 import net.liukrast.deployer.lib.logistics.LogisticallyLinked;
 import net.liukrast.deployer.lib.logistics.board.AbstractPanelBehaviour;
 import net.liukrast.deployer.lib.logistics.board.PanelRequestHelper;
+import net.liukrast.deployer.lib.logistics.board.PanelUpdateQueue;
 import net.liukrast.deployer.lib.logistics.board.connection.*;
 import net.liukrast.deployer.lib.logistics.packager.StockInventoryType;
 import net.liukrast.deployer.lib.mixinExtensions.FPBExtension;
@@ -180,6 +181,9 @@ public abstract class FactoryPanelBehaviourMixin extends FilteringBehaviour impl
     private void deployer$pruneExtraTargets(CallbackInfo ci) {
         var level = getWorld();
         deployer$targetedByExtra.keySet().removeIf(pos -> level.isLoaded(pos) && !PanelConnection.hasAnyListener(level.getBlockState(pos).getBlock()));
+        // Keeps the source index up to date after loading, so source changes reach this panel right away
+        var queue = PanelUpdateQueue.getOrNull(level);
+        if(queue != null) for(BlockPos pos : deployer$targetedByExtra.keySet()) queue.registerSource(pos, getPanelPosition());
     }
 
     // Prevents null values from making the game crash
@@ -329,6 +333,8 @@ public abstract class FactoryPanelBehaviourMixin extends FilteringBehaviour impl
         if(PanelConnection.makeContext(i.getWorld().getBlockState(i.getPos())) == PanelConnection.makeContext(fromState) && PanelConnection.hasAnyListener(fromState.getBlock())) {
             var conn = new FactoryPanelConnection(fromPos, 1);
             deployer$targetedByExtra.put(fromPos.pos(), conn);
+            var queue = PanelUpdateQueue.getOrNull(i.getWorld());
+            if(queue != null) queue.registerSource(fromPos.pos(), getPanelPosition());
             var pc = ProvidesConnection.getCurrentConnection(conn, () -> getInputConnections()
                     .stream()
                     .filter(c -> c.getListener(fromState.getBlock()) != null)

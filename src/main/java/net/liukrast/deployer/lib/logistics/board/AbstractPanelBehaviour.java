@@ -408,7 +408,13 @@ public abstract class AbstractPanelBehaviour extends FactoryPanelBehaviour imple
      * @see #notifyOutputs()
      */
     public final void notifyOutputs(boolean forced) {
+        PanelUpdateQueue queue = PanelUpdateQueue.getOrNull(getWorld());
         for(FactoryPanelPosition panelPos : targeting) {
+            // On the server targets go through a queue instead of a recursive call, see PanelUpdateQueue
+            if(queue != null) {
+                queue.enqueue(panelPos);
+                continue;
+            }
             FactoryPanelBehaviour behaviour = FactoryPanelBehaviour.at(getWorld(), panelPos);
             if(behaviour != null) behaviour.checkForRedstoneInput();
         }
@@ -427,7 +433,12 @@ public abstract class AbstractPanelBehaviour extends FactoryPanelBehaviour imple
 
     @Override
     public final void checkForRedstoneInput() {
-        if(cycled >= DeployerConfig.Server.FACTORY_PANEL_MAX_CYCLES_PER_TICK.getAsInt()) return;
+        if(cycled >= DeployerConfig.Server.FACTORY_PANEL_MAX_CYCLES_PER_TICK.getAsInt()) {
+            // Loops of panels keep running one tick later instead of stopping until the next lazy tick
+            PanelUpdateQueue queue = PanelUpdateQueue.getOrNull(getWorld());
+            if(queue != null) queue.defer(getPanelPosition());
+            return;
+        }
         cycled++;
         notifiedFromInput();
     }
@@ -440,7 +451,7 @@ public abstract class AbstractPanelBehaviour extends FactoryPanelBehaviour imple
 
     /**
      * Called when one of the inputs of this panel may have changed. Recompute the output here and call
-     * {@link #notifyOutputs()} if it changed. Updates past {@code factoryPanelMaxCyclesPerTick} in one tick are not delivered
+     * {@link #notifyOutputs()} if it changed. Updates past {@code factoryPanelMaxCyclesPerTick} in one tick are delivered on the next tick
      * */
     public void notifiedFromInput() {
     }

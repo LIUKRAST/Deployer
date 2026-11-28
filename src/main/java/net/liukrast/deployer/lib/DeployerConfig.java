@@ -25,7 +25,7 @@ public class DeployerConfig {
                 .define("blockCapabilityFix", true);
 
         public static final ModConfigSpec.IntValue FACTORY_PANEL_MAX_CYCLES_PER_TICK = BUILDER
-                .comment("Determines how many times a factory panel can be updated in the same tick")
+                .comment("Determines how many times a factory panel can be updated in the same tick. Further updates are delivered on the next tick")
                 .defineInRange("factoryPanelMaxCyclesPerTick", 16, 0, Integer.MAX_VALUE);
 
         static final ModConfigSpec SPEC = BUILDER.build();

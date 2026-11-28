@@ -1,0 +1,149 @@
+package net.liukrast.deployer.lib.logistics.board;
+
+import com.simibubi.create.content.logistics.factoryBoard.FactoryPanelBehaviour;
+import com.simibubi.create.content.logistics.factoryBoard.FactoryPanelPosition;
+import net.liukrast.deployer.lib.mixinExtensions.FPBExtension;
+import net.minecraft.core.BlockPos;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.LevelAccessor;
+import net.neoforged.neoforge.event.VanillaGameEvent;
+import net.neoforged.neoforge.event.level.BlockEvent;
+import net.neoforged.neoforge.event.level.LevelEvent;
+import net.neoforged.neoforge.event.tick.LevelTickEvent;
+import org.jetbrains.annotations.ApiStatus;
+
+import java.util.*;
+
+/**
+ * Delivers panel updates on the server without recursion.
+ * <p>
+ * {@link AbstractPanelBehaviour#notifyOutputs()} queues its targets here and the queue is drained right away, so targets
+ * are still updated within the same tick. A panel queued several times before it is updated is updated once.
+ * A panel that reached {@code factoryPanelMaxCyclesPerTick} updates in a tick is deferred to the next tick instead of
+ * being dropped, so loops of gauges keep running.
+ * <p>
+ * It also indexes the blocks read through extra connections, so that {@link net.liukrast.deployer.lib.logistics.board.connection.PanelConnection#notifySource}
+ * and block changes update the panels reading them right away, instead of waiting for their lazy tick.
+ */
+@ApiStatus.Internal
+public final class PanelUpdateQueue {
+    private static final Map<LevelAccessor, PanelUpdateQueue> QUEUES = new WeakHashMap<>();
+
+    private final ServerLevel level;
+    private final Set<FactoryPanelPosition> pending = new LinkedHashSet<>();
+    private final Set<FactoryPanelPosition> nextTick = new LinkedHashSet<>();
+    private final Map<BlockPos, Set<FactoryPanelPosition>> sources = new HashMap<>();
+    private boolean draining;
+
+    private PanelUpdateQueue(ServerLevel level) {
+        this.level = level;
+    }
+
+    public static PanelUpdateQueue get(ServerLevel level) {
+        return QUEUES.computeIfAbsent(level, l -> new PanelUpdateQueue(level));
+    }
+
+    /**
+     * Updates the panel at {@code pos} within this tick
+     */
+    public void enqueue(FactoryPanelPosition pos) {
+        pending.add(pos);
+        drain();
+    }
+
+    /**
+     * Updates the panel at {@code pos} on the next tick
+     */
+    public void defer(FactoryPanelPosition pos) {
+        nextTick.add(pos);
+    }
+
+    private void drain() {
+        if (draining) return;
+        draining = true;
+        try {
+            while (!pending.isEmpty()) {
+                Iterator<FactoryPanelPosition> iterator = pending.iterator();
+                FactoryPanelPosition pos = iterator.next();
+                iterator.remove();
+                if (!level.isLoaded(pos.pos())) continue;
+                FactoryPanelBehaviour behaviour = FactoryPanelBehaviour.at(level, pos);
+                if (behaviour != null) behaviour.checkForRedstoneInput();
+            }
+        } finally {
+            draining = false;
+        }
+    }
+
+    /**
+     * Remembers that the panel at {@code panel} reads the block at {@code source} through an extra connection
+     */
+    public void registerSource(BlockPos source, FactoryPanelPosition panel) {
+        sources.computeIfAbsent(source.immutable(), p -> new LinkedHashSet<>()).add(panel);
+    }
+
+    /**
+     * Updates the panels that read the block at {@code source}, forgetting the ones that no longer read it
+     */
+    public void notifySource(BlockPos source) {
+        Set<FactoryPanelPosition> panels = sources.get(source);
+        if (panels == null) return;
+        List<FactoryPanelPosition> toUpdate = new ArrayList<>(panels.size());
+        Iterator<FactoryPanelPosition> iterator = panels.iterator();
+        while (iterator.hasNext()) {
+            FactoryPanelPosition panel = iterator.next();
+            // Panels in unloaded chunks stay indexed: they read their sources again when they load
+            if (!level.isLoaded(panel.pos())) continue;
+            FactoryPanelBehaviour behaviour = FactoryPanelBehaviour.at(level, panel);
+            if (behaviour == null || !((FPBExtension) behaviour).deployer$getExtra().containsKey(source)) {
+                iterator.remove();
+                continue;
+            }
+            toUpdate.add(panel);
+        }
+        if (panels.isEmpty()) sources.remove(source);
+        pending.addAll(toUpdate);
+        drain();
+    }
+
+    private boolean hasSources() {
+        return !sources.isEmpty();
+    }
+
+    /* EVENTS */
+
+    public static void levelTickPost(LevelTickEvent.Post event) {
+        if (!(event.getLevel() instanceof ServerLevel level)) return;
+        PanelUpdateQueue queue = QUEUES.get(level);
+        if (queue == null || queue.nextTick.isEmpty()) return;
+        queue.pending.addAll(queue.nextTick);
+        queue.nextTick.clear();
+        queue.drain();
+    }
+
+    public static void levelUnload(LevelEvent.Unload event) {
+        QUEUES.remove(event.getLevel());
+    }
+
+    // Levers, buttons, redstone and any other block that changes its state and updates its neighbours
+    public static void neighborNotify(BlockEvent.NeighborNotifyEvent event) {
+        if (!(event.getLevel() instanceof ServerLevel level)) return;
+        PanelUpdateQueue queue = QUEUES.get(level);
+        if (queue != null && queue.hasSources()) queue.notifySource(event.getPos());
+    }
+
+    // Changes that do not update neighbours, like editing a sign
+    public static void vanillaGameEvent(VanillaGameEvent event) {
+        if (!(event.getLevel() instanceof ServerLevel level)) return;
+        PanelUpdateQueue queue = QUEUES.get(level);
+        if (queue != null && queue.hasSources()) queue.notifySource(BlockPos.containing(event.getEventPosition()));
+    }
+
+    /**
+     * @return The queue of {@code level}, or {@code null} on the client
+     */
+    public static PanelUpdateQueue getOrNull(Level level) {
+        return level instanceof ServerLevel serverLevel ? get(serverLevel) : null;
+    }
+}

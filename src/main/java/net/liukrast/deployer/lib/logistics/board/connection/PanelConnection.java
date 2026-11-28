@@ -1,5 +1,6 @@
 package net.liukrast.deployer.lib.logistics.board.connection;
 
+import net.liukrast.deployer.lib.logistics.board.PanelUpdateQueue;
 import net.liukrast.deployer.lib.Deployer;
 import net.liukrast.deployer.lib.registry.DeployerRegistries;
 import net.minecraft.core.BlockPos;
@@ -56,13 +57,16 @@ public class PanelConnection<T> {
      * Tells the panels that read the block at {@code pos} through an extra connection
      * (see {@link #addListener(ConnectionExtra, Block...)}) that its value changed.
      * <p>
-     * Calling it is optional: panels also re-read their extra sources periodically. Blocks that change
-     * often or need a fast reaction should call it after every change, from the server side.
+     * Calling it is optional: Deployer already calls it when a block changes its state and updates its neighbours,
+     * or emits a game event (like a sign being edited), and panels also re-read their extra sources periodically.
+     * Call it after changes that do neither, like a block entity changing its contents, from the server side.
      *
      * @param level the level of the changed block
      * @param pos   the position of the changed block
      */
     public static void notifySource(Level level, BlockPos pos) {
+        PanelUpdateQueue queue = PanelUpdateQueue.getOrNull(level);
+        if(queue != null) queue.notifySource(pos);
     }
 
     /**

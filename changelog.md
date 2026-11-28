@@ -1,5 +1,8 @@
-Fixes
-- Mods built for Deployer 0.1 that add Stock Keeper tabs crashed the game on startup, for example Create: Factory Controller 1.2.4 (`NoSuchMethodError` on `ClientRegisterHelpers.registerStockKeeperTab`)
+Changes
+- Gauges update their targets through a queue instead of a recursive call: a gauge notified several times before it updates updates once, and long chains no longer risk a stack overflow. Targets are still updated within the same tick
+- Loops of gauges keep running: updates past `factoryPanelMaxCyclesPerTick` in one tick are delivered on the next tick instead of being dropped until the next lazy tick
+- Gauges reading blocks through extra connections (levers, buttons, signs and other blocks registered by addons) update as soon as the block changes, instead of up to half a second later
 
 For developers
-- The 0.1 Stock Keeper tab API is back as deprecated, to be removed in 2.0: `ClientRegisterHelpers.registerStockKeeperTab(BiFunction)`, the `KeeperTabScreen` and `StockTabScreen` constructors that take a `StockKeeperRequestMenu`, the `KeeperTabScreen.menu` field and `KeeperSourceContext.of(StockTickerBlockEntity)`. Tabs registered with the `BiFunction` only show in the Stock Keeper screen; new code should keep using the 1.0 API
+- `PanelConnection.notifySource(level, pos)` now updates the panels reading the block at `pos` right away. Deployer already calls it when a block changes its state and updates its neighbours, or emits a game event; call it after changes that do neither, like a block entity changing its contents
+- No API changes: everything from 1.0 keeps working

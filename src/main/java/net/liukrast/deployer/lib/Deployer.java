@@ -2,6 +2,7 @@ package net.liukrast.deployer.lib;
 
 import net.liukrast.deployer.lib.compat.sable.SableCompat;
 import net.liukrast.deployer.lib.helper.Constants;
+import net.liukrast.deployer.lib.logistics.board.PanelUpdateQueue;
 import net.liukrast.deployer.lib.registry.*;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.bus.api.SubscribeEvent;
@@ -23,6 +24,10 @@ public class Deployer {
     public Deployer(IEventBus bus, ModContainer container) {
         bus.register(this);
         NeoForge.EVENT_BUS.addListener(this::loadLevel);
+        NeoForge.EVENT_BUS.addListener(PanelUpdateQueue::levelTickPost);
+        NeoForge.EVENT_BUS.addListener(PanelUpdateQueue::levelUnload);
+        NeoForge.EVENT_BUS.addListener(PanelUpdateQueue::neighborNotify);
+        NeoForge.EVENT_BUS.addListener(PanelUpdateQueue::vanillaGameEvent);
         DeployerPanelConnections.register(bus);
         DeployerDataComponents.register(bus);
         DeployerItems.register(bus);
