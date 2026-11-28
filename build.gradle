@@ -148,7 +148,6 @@ dependencies {
 
 }
 
-sourceSets.main.resources { srcDir 'src/generated/resources' }
 
 var generateModMetadata = tasks.register("generateModMetadata", ProcessResources) {
     def properties = new Properties()
