@@ -7,4 +7,6 @@ Changes
 For developers
 - `PanelConnection.notifySource(level, pos)` now updates the panels reading the block at `pos` right away. Deployer already calls it when a block changes its state and updates its neighbours, or emits a game event; call it after changes that do neither, like a block entity changing its contents
 - `DeployerDataComponents` is now `DeployerDataComponentTypes`, named after the registry it fills. The old class is deprecated for removal in 2.0 and points to the same holders
+- Requires Constants Manager 1.1.0 (bundled). `DeployerLanguageProvider` now extends its `LanguageHelper`, which holds the language helpers (`addPrefixed`, `addReplaced`, `autoName`, `createPonder`, `addShiftSummary`, `addRepetitive`) without depending on Deployer, Create or a mod loader. Existing providers need no change
+- `MinecraftHelpers.CreativeTabs.createMainTab` is deprecated for removal in 2.0: use `Constants.createMainTab` from Constants Manager
 - Everything from 1.0 keeps working

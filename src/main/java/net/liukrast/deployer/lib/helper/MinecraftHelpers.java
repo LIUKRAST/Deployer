@@ -69,6 +69,10 @@ public class MinecraftHelpers {
     public static class CreativeTabs {
         private CreativeTabs() {}
 
+        /**
+         * @deprecated use {@link net.liukrast.constants.Constants#createMainTab} from Constants Manager
+         */
+        @Deprecated(since = "1.1.0", forRemoval = true)
         public static CreativeModeTab.Builder createMainTab(String modId, ItemStack icon) {
             return CreativeModeTab.builder()
                     .title(Component.translatable("itemGroup." + modId))
