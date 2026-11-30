@@ -70,6 +70,13 @@ public interface ProvidesConnection {
             }
         }
 
+        // Connections read through PanelConnection#readsFrom come last, so existing defaults stay the same
+        for (PanelConnection<?> incoming : to.getInputConnections()) {
+            if (!out.contains(incoming) && incoming.canReadFromAny(sourceOut)) {
+                out.add(incoming);
+            }
+        }
+
         return out;
     }
 

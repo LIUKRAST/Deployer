@@ -96,7 +96,7 @@ public abstract class FactoryPanelBehaviourMixin extends FilteringBehaviour impl
 
     @Override
     public <T> Optional<T> deployer$getConnectionValue(PanelConnection<T> connection) {
-        if(!deployer$connectionsOut.containsKey(connection)) return Optional.empty();
+        if(!deployer$connectionsOut.containsKey(connection)) return connection.readFrom((ProvidesConnection) this);
         // We can safely cast here.
         //noinspection unchecked
         return Optional.ofNullable((T) deployer$connectionsOut.get(connection).get());
@@ -400,6 +400,10 @@ public abstract class FactoryPanelBehaviourMixin extends FilteringBehaviour impl
             ((FPCExtension)conn).deployer$setLinkMode(pc);
         } else if(link.isOutput() && getInputConnections().contains(DeployerPanelConnections.REDSTONE.get()) || (!link.isOutput() && getOutputConnections().contains(DeployerPanelConnections.REDSTONE.get())))
             ((FPCExtension)conn).deployer$setLinkMode(DeployerPanelConnections.REDSTONE.get());
+        else if(link.isOutput()) {
+            var derived = AbstractPanelBehaviour.redstoneLinkModes(this);
+            if(!derived.isEmpty()) ((FPCExtension)conn).deployer$setLinkMode(derived.getFirst());
+        }
         if(FactoryPanelBehaviour.class.cast(this) instanceof AbstractPanelBehaviour apb)
             apb.onConnectionAdded(conn);
         return original;

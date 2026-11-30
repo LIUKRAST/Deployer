@@ -1,5 +1,6 @@
 package net.liukrast.deployer.lib.logistics.board.connection;
 
+import net.liukrast.deployer.lib.logistics.board.AbstractPanelBehaviour;
 import com.simibubi.create.content.logistics.factoryBoard.*;
 import com.simibubi.create.content.redstone.displayLink.DisplayLinkBlockEntity;
 import com.simibubi.create.foundation.networking.BlockEntityConfigurationPacket;
@@ -113,6 +114,21 @@ public class PanelSpecialSetupPacket extends BlockEntityConfigurationPacket<Fact
                         player.displayClientMessage(
                                 Component.translatable("deployer.factory_panel.no_connection_available")
                                         .withStyle(ChatFormatting.RED),
+                                true
+                        );
+                } else if(source.isOutput() && AbstractPanelBehaviour.redstoneLinkModes((ProvidesConnection) behaviour).size() > 1) {
+                    FactoryPanelConnection conn = behaviour.targetedByLinks.get(from.pos());
+                    List<PanelConnection<?>> li = AbstractPanelBehaviour.redstoneLinkModes((ProvidesConnection) behaviour);
+                    var pc = ProvidesConnection.getCurrentConnection(conn, li::getFirst);
+                    PanelConnection<?> pc1 = li.get((li.indexOf(pc) + 1) % li.size());
+                    ((FPCExtension)conn).deployer$setLinkMode(pc1);
+                    var id = DeployerRegistries.PANEL_CONNECTION.getKey(pc1);
+                    if(id != null)
+                        player.displayClientMessage(
+                                Component.translatable(
+                                                "deployer.factory_panel.transferring_switch",
+                                                Component.translatable("panel_connection." + id.getNamespace() + "." + id.getPath()))
+                                        .withStyle(ChatFormatting.GREEN),
                                 true
                         );
                 } else {

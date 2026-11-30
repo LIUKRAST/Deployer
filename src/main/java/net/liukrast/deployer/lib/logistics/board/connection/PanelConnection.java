@@ -12,6 +12,11 @@ import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.neoforged.neoforge.event.level.LevelEvent;
 
 import java.util.Collection;
+import java.util.function.Supplier;
+import java.util.function.Function;
+import java.util.Optional;
+import java.util.List;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.function.ToIntFunction;
@@ -23,7 +28,16 @@ public class PanelConnection<T> {
     //region Attributes
     private final Map<Block, ConnectionExtra<T>> extraConnections = new HashMap<>();
     private final ToIntFunction<T> colorProvider;
+    private final List<Derivation<?, T>> derivations = new ArrayList<>();
     //endregion
+
+    private record Derivation<S, T>(Supplier<? extends PanelConnection<S>> source, Function<S, T> converter) {
+        Optional<T> read(ProvidesConnection provider) {
+            PanelConnection<S> type = source.get();
+            if(!provider.getOutputConnections().contains(type)) return Optional.empty();
+            return provider.getConnectionValue(type).map(converter);
+        }
+    }
 
 
     public PanelConnection(ToIntFunction<T> colorProvider) {
@@ -105,6 +119,72 @@ public class PanelConnection<T> {
             if (connection.getListener(block) != null)
                 return true;
         return false;
+    }
+
+    /**
+     * Lets this connection read its values from panels and links that only output {@code source}.
+     * For example, a reset connection can read from every redstone output.
+     * <p>
+     * When two panels are connected, the connections they share directly come first, so the default connection
+     * of panels that could already be connected does not change. The derived connections come after them, and players
+     * switch to them with a wrench like any other connection. Redstone links of Create count as redstone outputs.
+     *
+     * @param source    the connection to read from
+     * @param converter turns a value of {@code source} into a value of this connection
+     * @return this connection, for chaining
+     * @since 1.1.0
+     */
+    public <S> PanelConnection<T> readsFrom(Supplier<? extends PanelConnection<S>> source, Function<S, T> converter) {
+        derivations.add(new Derivation<>(source, converter));
+        return this;
+    }
+
+    /**
+     * @return whether this connection can read its values from {@code source} through {@link #readsFrom}
+     * @since 1.1.0
+     */
+    public boolean canReadFrom(PanelConnection<?> source) {
+        for(var derivation : derivations)
+            if(derivation.source().get() == source) return true;
+        return false;
+    }
+
+    /**
+     * @return whether this connection can read its values from one of {@code outputs} through {@link #readsFrom}
+     * @since 1.1.0
+     */
+    public boolean canReadFromAny(Collection<PanelConnection<?>> outputs) {
+        for(var derivation : derivations)
+            if(outputs.contains(derivation.source().get())) return true;
+        return false;
+    }
+
+    /**
+     * Reads the value of this connection from a provider that does not output it directly, through {@link #readsFrom}.
+     *
+     * @return the converted value of the first output of {@code provider} this connection reads from, or empty
+     * @since 1.1.0
+     */
+    public Optional<T> readFrom(ProvidesConnection provider) {
+        for(var derivation : derivations) {
+            var value = derivation.read(provider);
+            if(value.isPresent()) return value;
+        }
+        return Optional.empty();
+    }
+
+    /**
+     * Converts a value of {@code source} into a value of this connection, through {@link #readsFrom}.
+     *
+     * @return the converted value, or empty if this connection does not read from {@code source}
+     * @since 1.1.0
+     */
+    @SuppressWarnings("unchecked")
+    public <S> Optional<T> convert(PanelConnection<S> source, S value) {
+        for(var derivation : derivations)
+            if(derivation.source().get() == source)
+                return Optional.ofNullable(((Function<S, T>) derivation.converter()).apply(value));
+        return Optional.empty();
     }
 
     public int getColor(T value) {

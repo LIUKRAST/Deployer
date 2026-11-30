@@ -204,9 +204,28 @@ public abstract class AbstractPanelBehaviour extends FactoryPanelBehaviour imple
             if(pc != connection) return PanelValue.empty();
             return PanelValue.of(apsb.getConnectionValue(connection));
         }
-        if(connection != DeployerPanelConnections.REDSTONE.get()) return PanelValue.empty();
-        //noinspection unchecked
-        return PanelValue.of((T)(Boolean)linkAt.shouldPanelBePowered());
+        var redstone = DeployerPanelConnections.REDSTONE.get();
+        var pc = ProvidesConnection.getCurrentConnection(position, () -> redstone);
+        if(pc != connection) return PanelValue.empty();
+        if(connection == redstone) {
+            //noinspection unchecked
+            return PanelValue.of((T)(Boolean)linkAt.shouldPanelBePowered());
+        }
+        return PanelValue.of(connection.convert(redstone, linkAt.shouldPanelBePowered()));
+    }
+
+    /**
+     * @return the connections a Create redstone link can switch to when it feeds {@code target}: redstone first if
+     * {@code target} reads it, then the inputs that read from redstone through {@link PanelConnection#readsFrom}
+     */
+    @ApiStatus.Internal
+    public static List<PanelConnection<?>> redstoneLinkModes(ProvidesConnection target) {
+        var redstone = DeployerPanelConnections.REDSTONE.get();
+        List<PanelConnection<?>> modes = new ArrayList<>();
+        if(target.getInputConnections().contains(redstone)) modes.add(redstone);
+        for(PanelConnection<?> input : target.getInputConnections())
+            if(input != redstone && input.canReadFrom(redstone)) modes.add(input);
+        return modes;
     }
 
     private static <T> PanelValue<T> getExtraValue(FactoryPanelConnection position, PanelConnection<T> connection, FactoryPanelBehaviour source) {

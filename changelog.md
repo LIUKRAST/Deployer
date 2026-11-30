@@ -9,4 +9,5 @@ For developers
 - `DeployerDataComponents` is now `DeployerDataComponentTypes`, named after the registry it fills. The old class is deprecated for removal in 2.0 and points to the same holders
 - Requires Constants Manager 1.1.0 (bundled). `DeployerLanguageProvider` now extends its `LanguageHelper`, which holds the language helpers (`addPrefixed`, `addReplaced`, `autoName`, `createPonder`, `addShiftSummary`, `addRepetitive`) without depending on Deployer, Create or a mod loader. Existing providers need no change
 - `MinecraftHelpers.CreativeTabs.createMainTab` is deprecated for removal in 2.0: use `Constants.createMainTab` from Constants Manager
+- `PanelConnection.readsFrom(source, converter)` lets a connection read its values from panels and links that only output `source`, for example a reset connection that reads from every redstone output, Create's redstone links included. These derived connections come after the connections two panels share directly, so existing default connections don't change; players switch to them with a wrench. Also new: `canReadFrom`, `canReadFromAny`, `readFrom`, `convert`
 - Everything from 1.0 keeps working

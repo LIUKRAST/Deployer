@@ -37,7 +37,7 @@ public abstract class AbstractPanelSupportBehaviour extends FactoryPanelSupportB
 
     @Override
     public <T> Optional<T> getConnectionValue(PanelConnection<T> connection) {
-        if(!connectionsOut.containsKey(connection)) return Optional.empty();
+        if(!connectionsOut.containsKey(connection)) return connection.readFrom(this);
         // We can safely cast here.
         //noinspection unchecked
         return Optional.ofNullable((T) connectionsOut.get(connection).get());
