@@ -1,5 +1,7 @@
 Changes
 - Fixed a client crash (`NoClassDefFoundError: dev/ryanhcode/sable/sublevel/SubLevel`) when gauge connections render without Sable installed (#29)
+- Bundles Compat Manager 1.0.10, which fixes a startup crash with mods built against Compat Manager 1.0.4 or older
+- Our libraries are now required within their major version (Compat Manager 1.x, Constants Manager 1.x), so a future 2.0 bundled by another mod gives a clear error instead of a crash
 - Gauges update their targets through a queue instead of a recursive call: a gauge notified several times before it updates updates once, and long chains no longer risk a stack overflow. Targets are still updated within the same tick
 - Loops of gauges run as a steady 20 Hz clock: a gauge reached again by its own update updates on the next tick. Before, a loop updated up to `factoryPanelMaxCyclesPerTick` times in a tick and then stopped until the next lazy tick (about half a second). Gauges fed by a loop follow it in the same tick
 - Gauges reading blocks through extra connections (levers, buttons, signs and other blocks registered by addons) update as soon as the block changes, instead of up to half a second later
