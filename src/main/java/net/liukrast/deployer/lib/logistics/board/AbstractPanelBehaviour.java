@@ -471,6 +471,17 @@ public abstract class AbstractPanelBehaviour extends FactoryPanelBehaviour imple
     public void tick() {
         cycled = 0;
         super.tick();
+        if (getWorld().isClientSide())
+            bulb.updateChaseTarget(isBulbLit() ? 1 : 0);
+    }
+
+    /**
+     * @return whether the bulb glows. By default it glows like on Create's Factory Gauge: when the gauge is powered by
+     * redstone or satisfied. Override it together with {@link #getBulbState()} when the bulb shows something else
+     * @since 1.1.0
+     */
+    public boolean isBulbLit() {
+        return redstonePowered || satisfied;
     }
 
     /**

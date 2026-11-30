@@ -189,6 +189,7 @@ public class FactoryPanelRendererMixin {
                                 deployer$getPanelColor(DeployerPanelConnections.REDSTONE.get(), apb)
                 );
             } else line.set(deployer$INACTIVE);
+            dots.set(ConnectionLine.unpackDots(line.get()));
         }
     }
 
@@ -235,6 +236,7 @@ public class FactoryPanelRendererMixin {
                             deployer$getPanelColor(DeployerPanelConnections.REDSTONE.get(), apb)
                     );
                 } else line.set(deployer$INACTIVE);
+                dots.set(ConnectionLine.unpackDots(line.get()));
             } else {
                 var pc = ProvidesConnection.getCurrentConnection(connection, () -> null);
                 if(pc == null) line.set(deployer$INACTIVE);
@@ -244,6 +246,7 @@ public class FactoryPanelRendererMixin {
                     assert level != null;
                     var state = level.getBlockState(pos);
                     line.set(deployer$getPanelColor(pc, level, state, pos));
+                    dots.set(ConnectionLine.unpackDots(line.get()));
                 }
             }
             return;

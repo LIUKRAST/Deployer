@@ -4,6 +4,7 @@ Changes
 - Loops of gauges run as a steady 20 Hz clock: a gauge reached again by its own update updates on the next tick. Before, a loop updated up to `factoryPanelMaxCyclesPerTick` times in a tick and then stopped until the next lazy tick (about half a second). Gauges fed by a loop follow it in the same tick
 - Gauges reading blocks through extra connections (levers, buttons, signs and other blocks registered by addons) update as soon as the block changes, instead of up to half a second later
 - Using a wrench on a gauge also cycles the bending of the arrows coming from blocks read through extra connections, like Create already does for redstone links. This works on Create's Factory Gauge too
+- Lines of extra connections (for example from a sign to a String Gauge) and of links show the dots of their connection type
 
 For developers
 - `PanelConnection.notifySource(level, pos)` now updates the panels reading the block at `pos` right away. Deployer already calls it when a block changes its state and updates its neighbours, or emits a game event; call it after changes that do neither, like a block entity changing its contents
@@ -11,4 +12,5 @@ For developers
 - Requires Constants Manager 1.1.0 (bundled). `DeployerLanguageProvider` now extends its `LanguageHelper`, which holds the language helpers (`addPrefixed`, `addReplaced`, `autoName`, `createPonder`, `addShiftSummary`, `addRepetitive`) without depending on Deployer, Create or a mod loader. Existing providers need no change
 - `MinecraftHelpers.CreativeTabs.createMainTab` is deprecated for removal in 2.0: use `Constants.createMainTab` from Constants Manager
 - `PanelConnection.readsFrom(source, converter)` lets a connection read its values from panels and links that only output `source`, for example a reset connection that reads from every redstone output, Create's redstone links included. These derived connections come after the connections two panels share directly, so existing default connections don't change; players switch to them with a wrench. Also new: `canReadFrom`, `canReadFromAny`, `readFrom`, `convert`
+- `AbstractPanelBehaviour.isBulbLit()` decides when the bulb glows. By default it glows like on Create's Factory Gauge, so existing gauges look the same
 - Everything from 1.0 keeps working
