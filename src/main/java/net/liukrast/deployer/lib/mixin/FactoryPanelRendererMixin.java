@@ -226,7 +226,10 @@ public class FactoryPanelRendererMixin {
                     return;
                 }
                 var toCheck = sbe.isOutput() ? ((ProvidesConnection)behaviour).getInputConnections() : ((ProvidesConnection)behaviour).getOutputConnections();
-                if(toCheck.contains(DeployerPanelConnections.REDSTONE.get())) {
+                var linkMode = sbe.isOutput() ? ProvidesConnection.getCurrentConnection(connection, () -> null) : null;
+                if(linkMode != null && linkMode != DeployerPanelConnections.REDSTONE.get() && toCheck.contains(linkMode)) {
+                    line.set(deployer$getDerivedLinkColor(linkMode, sbe.shouldPanelBePowered()));
+                } else if(toCheck.contains(DeployerPanelConnections.REDSTONE.get())) {
                     line.set(sbe.isOutput() ?
                             DeployerPanelConnections.REDSTONE.get().getColor(sbe.shouldPanelBePowered()) :
                             deployer$getPanelColor(DeployerPanelConnections.REDSTONE.get(), apb)

@@ -1,5 +1,9 @@
 package net.liukrast.deployer.lib.mixin;
 
+import com.simibubi.create.Create;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.core.Direction;
+import net.minecraft.world.InteractionHand;
 import com.google.common.collect.HashMultimap;
 import com.google.common.collect.Multimap;
 import com.llamalad7.mixinextras.expression.Definition;
@@ -214,6 +218,16 @@ public abstract class FactoryPanelBehaviourMixin extends FilteringBehaviour impl
                 return;
             }
         }
+    }
+
+    // Wrenching a Factory Gauge also cycles the arrows of its extra connections, which cannot be clicked themselves
+    @Inject(method = "onShortInteract", at = @At("HEAD"), cancellable = true)
+    private void deployer$cycleExtraArrows(Player player, InteractionHand hand, Direction side, BlockHitResult hitResult, CallbackInfo ci) {
+        var panel = FactoryPanelBehaviour.class.cast(this);
+        if (deployer$targetedByExtra.isEmpty() || !Create.LOGISTICS.mayInteract(panel.network, player))
+            return;
+        if (AbstractPanelBehaviour.cycleArrowBending(panel, player, hand))
+            ci.cancel();
     }
 
     @Definition(id = "heldItem", local = @Local(type = ItemStack.class, name = "heldItem"))

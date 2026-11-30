@@ -745,51 +745,72 @@ public abstract class AbstractPanelBehaviour extends FactoryPanelBehaviour imple
     @Override
     public final void onShortInteract(Player player, InteractionHand hand, Direction side, BlockHitResult hitResult) {
         boolean isClientSide = player.level().isClientSide;
-        // Wrench cycles through arrow bending
-        if (targeting.size() + targetedByLinks.size() > 0 && player.getItemInHand(hand).is(Tags.Items.TOOLS_WRENCH)) {
-            int sharedMode = -1;
-            boolean notifySelf = false;
-
-            for (FactoryPanelPosition target : targeting) {
-                FactoryPanelBehaviour at = at(getWorld(), target);
-                if (at == null)
-                    continue;
-                FactoryPanelConnection connection = at.targetedBy.get(getPanelPosition());
-                if (connection == null)
-                    continue;
-                if (sharedMode == -1)
-                    sharedMode = (connection.arrowBendMode + 1) % 4;
-                connection.arrowBendMode = sharedMode;
-                if (!isClientSide)
-                    at.blockEntity.notifyUpdate();
-            }
-
-            for (FactoryPanelConnection connection : targetedByLinks.values()) {
-                if (sharedMode == -1)
-                    sharedMode = (connection.arrowBendMode + 1) % 4;
-                connection.arrowBendMode = sharedMode;
-                if (!isClientSide)
-                    notifySelf = true;
-            }
-
-            if (sharedMode == -1)
-                return;
-
-            char[] boxes = "□□□□".toCharArray();
-            boxes[sharedMode] = '■';
-            player.displayClientMessage(CreateLang.translate("factory_panel.cycled_arrow_path", new String(boxes))
-                    .component(), true);
-            if (notifySelf)
-                blockEntity.notifyUpdate();
-
+        if (cycleArrowBending(this, player, hand))
             return;
-        }
 
         // Client might be in the process of connecting a panel
         if (isClientSide)
             if (FactoryPanelConnectionHandler.panelClicked(getWorld(), player, this))
                 return;
         onShortInteract(player, hand, side, hitResult, isClientSide);
+    }
+
+    /**
+     * Cycles the bending of the arrows of {@code panel} when {@code player} uses a wrench on it, like Create's Factory
+     * Gauge: arrows going to other gauges, and arrows coming from links and from blocks read through extra connections,
+     * which cannot be clicked themselves.
+     *
+     * @return whether the click was used to cycle the arrows
+     */
+    @ApiStatus.Internal
+    public static boolean cycleArrowBending(FactoryPanelBehaviour panel, Player player, InteractionHand hand) {
+        Map<BlockPos, FactoryPanelConnection> extra = ((FPBExtension) panel).deployer$getExtra();
+        if (panel.targeting.size() + panel.targetedByLinks.size() + extra.size() == 0 || !player.getItemInHand(hand).is(Tags.Items.TOOLS_WRENCH))
+            return false;
+        boolean isClientSide = player.level().isClientSide;
+        int sharedMode = -1;
+        boolean notifySelf = false;
+
+        for (FactoryPanelPosition target : panel.targeting) {
+            FactoryPanelBehaviour at = at(panel.getWorld(), target);
+            if (at == null)
+                continue;
+            FactoryPanelConnection connection = at.targetedBy.get(panel.getPanelPosition());
+            if (connection == null)
+                continue;
+            if (sharedMode == -1)
+                sharedMode = (connection.arrowBendMode + 1) % 4;
+            connection.arrowBendMode = sharedMode;
+            if (!isClientSide)
+                at.blockEntity.notifyUpdate();
+        }
+
+        for (FactoryPanelConnection connection : panel.targetedByLinks.values()) {
+            if (sharedMode == -1)
+                sharedMode = (connection.arrowBendMode + 1) % 4;
+            connection.arrowBendMode = sharedMode;
+            if (!isClientSide)
+                notifySelf = true;
+        }
+
+        for (FactoryPanelConnection connection : extra.values()) {
+            if (sharedMode == -1)
+                sharedMode = (connection.arrowBendMode + 1) % 4;
+            connection.arrowBendMode = sharedMode;
+            if (!isClientSide)
+                notifySelf = true;
+        }
+
+        if (sharedMode == -1)
+            return true;
+
+        char[] boxes = "\u25a1\u25a1\u25a1\u25a1".toCharArray();
+        boxes[sharedMode] = '\u25a0';
+        player.displayClientMessage(CreateLang.translate("factory_panel.cycled_arrow_path", new String(boxes))
+                .component(), true);
+        if (notifySelf)
+            panel.blockEntity.notifyUpdate();
+        return true;
     }
 
     /**
