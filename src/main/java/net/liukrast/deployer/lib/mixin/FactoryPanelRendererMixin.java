@@ -389,7 +389,7 @@ public class FactoryPanelRendererMixin {
 
     @Unique
     private static <T> int deployer$getPanelColor(PanelConnection<T> pc, Level level, BlockState state, BlockPos pos) {
-        var listener = pc.getListener(state.getBlock());
+        var listener = pc.findListener(state.getBlock());
         if(listener == null) return deployer$INACTIVE;
         else {
             var opt = listener.invalidate(level, state, pos, level.getBlockEntity(pos));

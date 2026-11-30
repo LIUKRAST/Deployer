@@ -159,7 +159,33 @@ public class PanelSpecialSetupPacket extends BlockEntityConfigurationPacket<Fact
             }
         } else {
             var extra = ((FPBExtension)behaviour).deployer$getExtra();
-            extra.remove(from.pos());
+            FactoryPanelConnection conn = extra.get(from.pos());
+            if(conn == null) return;
+            if(disconnect) extra.remove(from.pos());
+            else {
+                List<PanelConnection<?>> li = AbstractPanelBehaviour.extraModes((ProvidesConnection) behaviour, be.getLevel().getBlockState(from.pos()));
+                if(li.isEmpty()) {
+                    player.displayClientMessage(
+                            Component.translatable("deployer.factory_panel.no_connection_available")
+                                    .withStyle(ChatFormatting.RED),
+                            true
+                    );
+                    return;
+                }
+                var pc = ProvidesConnection.getCurrentConnection(conn, li::getFirst);
+                PanelConnection<?> pc1 = li.get((li.indexOf(pc) + 1) % li.size());
+                ((FPCExtension)conn).deployer$setLinkMode(pc1);
+                var id = DeployerRegistries.PANEL_CONNECTION.getKey(pc1);
+                if(id != null)
+                    player.displayClientMessage(
+                            Component.translatable(
+                                            "deployer.factory_panel.transferring_switch",
+                                            Component.translatable("panel_connection." + id.getNamespace() + "." + id.getPath()))
+                                    .withStyle(ChatFormatting.GREEN),
+                            true
+                    );
+                behaviour.checkForRedstoneInput();
+            }
         }
 
         be.notifyUpdate();

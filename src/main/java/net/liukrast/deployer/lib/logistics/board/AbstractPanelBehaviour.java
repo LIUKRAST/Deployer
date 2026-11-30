@@ -233,19 +233,26 @@ public abstract class AbstractPanelBehaviour extends FactoryPanelBehaviour imple
         var level = source.getWorld();
         if(!level.isLoaded(pos)) return PanelValue.abort();
         var state = level.getBlockState(pos);
-        var pc = ProvidesConnection.getCurrentConnection(position, () -> firstInputWithListener((ProvidesConnection) source, state));
+        var pc = ProvidesConnection.getCurrentConnection(position, () -> extraModes((ProvidesConnection) source, state).stream().findFirst().orElse(null));
         if(pc != connection) return PanelValue.empty();
-        var listener = connection.getListener(state.getBlock());
+        var listener = connection.findListener(state.getBlock());
         if(listener == null) return PanelValue.empty();
         return PanelValue.of(listener.invalidate(level, state, pos, level.getBlockEntity(pos)));
     }
 
-    @Nullable
-    private static PanelConnection<?> firstInputWithListener(ProvidesConnection target, BlockState state) {
+    /**
+     * @return the connections an extra connection from a block in {@code state} can switch to when it feeds
+     * {@code target}: first the inputs with their own listener for the block, then the inputs that read it through
+     * {@link PanelConnection#readsFrom}
+     */
+    @ApiStatus.Internal
+    public static List<PanelConnection<?>> extraModes(ProvidesConnection target, BlockState state) {
+        List<PanelConnection<?>> modes = new ArrayList<>();
         for(PanelConnection<?> input : target.getInputConnections())
-            if(input.getListener(state.getBlock()) != null)
-                return input;
-        return null;
+            if(input.getListener(state.getBlock()) != null) modes.add(input);
+        for(PanelConnection<?> input : target.getInputConnections())
+            if(!modes.contains(input) && input.findListener(state.getBlock()) != null) modes.add(input);
+        return modes;
     }
 
     public record ConnectionValue<T>(FactoryPanelConnection connection, T value) {}

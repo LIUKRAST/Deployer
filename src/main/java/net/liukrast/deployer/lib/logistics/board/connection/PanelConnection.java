@@ -37,6 +37,12 @@ public class PanelConnection<T> {
             if(!provider.getOutputConnections().contains(type)) return Optional.empty();
             return provider.getConnectionValue(type).map(converter);
         }
+
+        ConnectionExtra<T> listener(Block block) {
+            ConnectionExtra<S> listener = source.get().getListener(block);
+            if(listener == null) return null;
+            return (level, state, pos, be) -> listener.invalidate(level, state, pos, be).map(converter);
+        }
     }
 
 
@@ -112,6 +118,25 @@ public class PanelConnection<T> {
      */
     public ConnectionExtra<T> getListener(Block block) {
         return extraConnections.get(block);
+    }
+
+    /**
+     * Retrieves the listener this connection uses to read {@code block}: its own listener if it has one, otherwise
+     * the listener of a connection it reads from through {@link #readsFrom}, with the values converted.
+     * For example, a reset connection reads levers and buttons through the redstone listener.
+     *
+     * @param block the block being queried
+     * @return the listener to use, or {@code null} if this connection cannot read the block
+     * @since 1.1.0
+     */
+    public ConnectionExtra<T> findListener(Block block) {
+        var own = getListener(block);
+        if(own != null) return own;
+        for(var derivation : derivations) {
+            var derived = derivation.listener(block);
+            if(derived != null) return derived;
+        }
+        return null;
     }
 
     public static boolean hasAnyListener(Block block) {

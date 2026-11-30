@@ -349,10 +349,7 @@ public abstract class FactoryPanelBehaviourMixin extends FilteringBehaviour impl
             deployer$targetedByExtra.put(fromPos.pos(), conn);
             var queue = PanelUpdateQueue.getOrNull(i.getWorld());
             if(queue != null) queue.registerSource(fromPos.pos(), getPanelPosition());
-            var pc = ProvidesConnection.getCurrentConnection(conn, () -> getInputConnections()
-                    .stream()
-                    .filter(c -> c.getListener(fromState.getBlock()) != null)
-                    .findFirst().orElse(null));
+            var pc = ProvidesConnection.getCurrentConnection(conn, () -> AbstractPanelBehaviour.extraModes(this, fromState).stream().findFirst().orElse(null));
             ((FPCExtension)conn).deployer$setLinkMode(pc);
             if(FactoryPanelBehaviour.class.cast(this) instanceof AbstractPanelBehaviour apb)
                 apb.onConnectionAdded(conn);
