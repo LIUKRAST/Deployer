@@ -7,6 +7,7 @@ Changes
 - Gauges reading blocks through extra connections (levers, buttons, signs and other blocks registered by addons) update as soon as the block changes, instead of up to half a second later
 - Using a wrench on a gauge also cycles the bending of the arrows coming from blocks read through extra connections, like Create already does for redstone links. This works on Create's Factory Gauge too
 - Lines of extra connections (for example from a sign to a String Gauge) and of links show the dots of their connection type
+- Buttons (every block extending the vanilla button) can be connected to gauges like levers, as redstone or number sources. Now that gauges update right away, they no longer miss short presses
 - Right-clicking a connection from a lever or another block read through extra connections with a wrench switches its connection type, like for gauges and links, instead of removing it
 
 For developers

@@ -10,6 +10,7 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.ButtonBlock;
 import net.minecraft.world.level.block.WallSignBlock;
 import net.minecraft.world.level.block.entity.SignBlockEntity;
 
@@ -22,7 +23,9 @@ public class DeployerExtraPanelConnections {
     private DeployerExtraPanelConnections() {}
 
     public static void register() {
-        Block[] levers = {Blocks.LEVER, AllBlocks.ANALOG_LEVER.get()};
+        ArrayList<Block> levers = BuiltInRegistries.BLOCK.stream().filter(b -> b instanceof ButtonBlock).collect(Collectors.toCollection(ArrayList::new));
+        levers.add(Blocks.LEVER);
+        levers.add(AllBlocks.ANALOG_LEVER.get());
         ArrayList<Block> stringSources = BuiltInRegistries.BLOCK.stream().filter(b -> b instanceof WallSignBlock).collect(Collectors.toCollection(ArrayList::new));
         stringSources.add(AllBlocks.CLIPBOARD.get());
         DeployerPanelConnections.REDSTONE.get().addListener((level, state, pos, be) -> Optional.of(state.getSignal(level, pos, Direction.NORTH) > 0), levers);
