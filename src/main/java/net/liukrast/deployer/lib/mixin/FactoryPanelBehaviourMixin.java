@@ -199,16 +199,6 @@ public abstract class FactoryPanelBehaviourMixin extends FilteringBehaviour impl
         return original.call(instance);
     }
 
-    // Instantiates the custom panel instead of the normal one
-    @ModifyVariable(method = "moveTo", at = @At(value = "STORE", ordinal = 0))
-    private FactoryPanelBehaviour deployer$recreateCustomPanel(FactoryPanelBehaviour at) {
-        var be = ((FactoryPanelBlockEntity) at.blockEntity);
-        var slot = at.slot;
-        if(be.panels.get(slot) instanceof AbstractPanelBehaviour superOriginal)
-            return superOriginal.getPanelType().create(be, slot);
-        return at;
-    }
-
     // Adds extra targets to the max-range-24 limit
     @Inject(method = "moveTo", at = @At(value = "INVOKE", target = "Ljava/util/Map;keySet()Ljava/util/Set;", ordinal = 0), cancellable = true)
     private void deployer$keepExtraTargetsInRange(FactoryPanelPosition newPos, ServerPlayer player, CallbackInfo ci) {
