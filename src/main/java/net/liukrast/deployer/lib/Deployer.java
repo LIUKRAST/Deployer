@@ -2,11 +2,14 @@ package net.liukrast.deployer.lib;
 
 import net.liukrast.deployer.lib.helper.Constants;
 import net.liukrast.deployer.lib.logistics.board.PanelUpdateQueue;
+import net.liukrast.deployer.lib.logistics.fluid.FluidAssociation;
+import net.liukrast.deployer.lib.logistics.fluid.FluidAssociations;
 import net.liukrast.deployer.lib.registry.*;
 import net.minecraftforge.eventbus.api.IEventBus;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.fml.DistExecutor;
+import net.minecraftforge.registries.DataPackRegistryEvent;
 import net.minecraftforge.fml.ModLoadingContext;
 import net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext;
 import net.minecraftforge.fml.ModList;
@@ -31,6 +34,8 @@ public class Deployer {
         MinecraftForge.EVENT_BUS.addListener(PanelUpdateQueue::levelUnload);
         MinecraftForge.EVENT_BUS.addListener(PanelUpdateQueue::neighborNotify);
         MinecraftForge.EVENT_BUS.addListener(PanelUpdateQueue::vanillaGameEvent);
+        bus.addListener((DataPackRegistryEvent.NewRegistry event) ->
+                event.dataPackRegistry(FluidAssociations.REGISTRY, FluidAssociation.CODEC, FluidAssociation.CODEC));
         DeployerPanelConnections.register(bus);
         DeployerDataComponentTypes.register(bus);
         DeployerItems.register(bus);

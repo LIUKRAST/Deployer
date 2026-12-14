@@ -23,6 +23,7 @@
     "FactoryPanelModelMixin",
     "FactoryPanelRendererMixin",
     "FactoryPanelSupportBehaviourMixin",
+    "FilterItemStackMixin",
     "FilteringRendererMixin",
     "FrogportBlockEntityMixin",
     "GoggleOverlayRendererMixin",
