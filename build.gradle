@@ -201,6 +201,13 @@ tasks.withType(Javadoc).configureEach {
     options.addStringOption("Xdoclint:none", "-quiet")
 }
 
+repositories {
+    exclusiveContent {
+        forRepository { maven { url = "https://maven.liukrast.net" } }
+        filter { includeModule("net.liukrast", "deployer-${minecraft_version}") }
+    }
+}
+
 configurations {
     apiBaseline { transitive = false }
     japicmp
@@ -231,7 +238,7 @@ def checkApiCompatibility = tasks.register('checkApiCompatibility', JavaExec) {
                 '--new', newJar.get().asFile.absolutePath,
                 '--old-classpath', ([baseline.singleFile] + libraries.files).join(File.pathSeparator),
                 '--new-classpath', ([newJar.get().asFile] + libraries.files).join(File.pathSeparator),
-                '--exclude', 'net.liukrast.deployer.lib.mixin.*;net.liukrast.deployer.lib.helper.datagen.DeployerLanguageProvider;@org.jetbrains.annotations.ApiStatus$Internal',
+                '--exclude', 'net.liukrast.deployer.lib.mixin.*;@org.jetbrains.annotations.ApiStatus$Internal',
                 '--only-incompatible',
                 '--error-on-binary-incompatibility',
                 '--html-file', report.get().asFile.absolutePath
