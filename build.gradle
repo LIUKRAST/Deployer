@@ -18,6 +18,7 @@ repositories {
     maven { url = "https://cursemaven.com"}
     maven { url = "https://maven.liukrast.net" }
     maven { url = "https://api.modrinth.com/maven" }
+    mavenCentral()
     maven {
         url = "https://maven.ryanhcode.dev/releases"
         name = "RyanHCode Maven"
@@ -198,4 +199,47 @@ idea {
 
 tasks.withType(Javadoc).configureEach {
     options.addStringOption("Xdoclint:none", "-quiet")
+}
+
+configurations {
+    apiBaseline { transitive = false }
+    japicmp
+}
+
+dependencies {
+    apiBaseline("net.liukrast:${mod_id}-${minecraft_version}:${api_baseline_version}")
+    japicmp("com.github.siom79.japicmp:japicmp:0.28.0:jar-with-dependencies")
+}
+
+def checkApiCompatibility = tasks.register('checkApiCompatibility', JavaExec) {
+    group = 'verification'
+    description = "Fails if mods built against Deployer ${api_baseline_version} would break with this build"
+    def baseline = configurations.apiBaseline
+    def libraries = configurations.compileClasspath
+    def newJar = tasks.named('jar').flatMap { it.archiveFile }
+    def report = layout.buildDirectory.file('reports/api-compatibility.html')
+    inputs.files(baseline)
+    inputs.file(newJar)
+    outputs.file(report)
+    classpath = configurations.japicmp
+    mainClass = 'japicmp.JApiCmp'
+    argumentProviders.add(new CommandLineArgumentProvider() {
+        @Override
+        Iterable<String> asArguments() {
+            [
+                '--old', baseline.singleFile.absolutePath,
+                '--new', newJar.get().asFile.absolutePath,
+                '--old-classpath', ([baseline.singleFile] + libraries.files).join(File.pathSeparator),
+                '--new-classpath', ([newJar.get().asFile] + libraries.files).join(File.pathSeparator),
+                '--exclude', 'net.liukrast.deployer.lib.mixin.*;net.liukrast.deployer.lib.helper.datagen.DeployerLanguageProvider;@org.jetbrains.annotations.ApiStatus$Internal',
+                '--only-incompatible',
+                '--error-on-binary-incompatibility',
+                '--html-file', report.get().asFile.absolutePath
+            ]
+        }
+    })
+}
+
+tasks.named('check') {
+    dependsOn checkApiCompatibility
 }
