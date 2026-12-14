@@ -225,6 +225,24 @@ public abstract class StockInventoryType<K,V,H> {
      */
     public abstract Capability<H> getBlockCapability();
 
+    /**
+     * @return An item showing the value in the world, like on Table Cloth shops. By default a package of this type
+     * holding as much of the value as one package can hold
+     */
+    public ItemStack createDisplayStack(V value) {
+        H handler = storageHandler().create(1);
+        storageHandler().insertItem(handler, 0, valueHandler().copy(value), false);
+        return packageHandler().containing(handler);
+    }
+
+    /**
+     * @return The name and amount of the value, shown in tooltips like the ones of shopping lists and Redstone Requesters.
+     * By default the name of {@link #createDisplayStack(Object)} followed by the amount; override it to name the content
+     */
+    public Component describe(V value) {
+        return createDisplayStack(value).getHoverName().copy().append(" x" + valueHandler().getCount(value));
+    }
+
     public final SimpleRegistry<Block, GenericUnpackingHandler<K,V,H>> registry = SimpleRegistry.create();
 
     @SuppressWarnings({"UnusedReturnValue", "SameParameterValue"})
