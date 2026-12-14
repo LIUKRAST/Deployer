@@ -6,8 +6,8 @@ import com.mojang.serialization.DataResult;
 import com.mojang.serialization.DynamicOps;
 import net.liukrast.deployer.lib.logistics.packager.StockInventoryType;
 import net.liukrast.deployer.lib.logistics.stockTicker.GenericOrderContained;
-import net.minecraft.network.RegistryFriendlyByteBuf;
-import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.network.FriendlyByteBuf;
+import net.liukrast.deployer.lib.network.codec.StreamCodec;
 
 import java.util.function.Supplier;
 
@@ -16,7 +16,7 @@ public class CodecHelpers {
 
     public static class Stream {
         private Stream() {}
-        public static <V> StreamCodec<RegistryFriendlyByteBuf, GenericOrderContained<V>> createContained(Supplier<StockInventoryType<?, V, ?>> typeSupplier) {
+        public static <V> StreamCodec<FriendlyByteBuf, GenericOrderContained<V>> createContained(Supplier<StockInventoryType<?, V, ?>> typeSupplier) {
             return deferredStreamCodec(() -> typeSupplier.get().valueHandler().orderContainedStreamCodec());
         }
 

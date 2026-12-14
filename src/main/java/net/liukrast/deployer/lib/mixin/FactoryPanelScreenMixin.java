@@ -32,7 +32,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 import java.util.List;
 
-@Mixin(FactoryPanelScreen.class)
+@Mixin(value = FactoryPanelScreen.class, remap = false)
 public abstract class FactoryPanelScreenMixin extends AbstractSimiScreen implements FPSExtension {
     @Shadow private List<BigItemStack> inputConfig;
     @Shadow private BigItemStack outputConfig;
@@ -129,7 +129,7 @@ public abstract class FactoryPanelScreenMixin extends AbstractSimiScreen impleme
         return new FakeStack<>(apb, 1, null, true);
     }
 
-    @Inject(method = "renderInputItem", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/GuiGraphics;renderItem(Lnet/minecraft/world/item/ItemStack;II)V"), cancellable = true)
+    @Inject(method = "renderInputItem", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/GuiGraphics;renderItem(Lnet/minecraft/world/item/ItemStack;II)V", remap = true), cancellable = true)
     private void renderInputItem(GuiGraphics graphics, int slot, BigItemStack itemStack, int mouseX, int mouseY, CallbackInfo ci, @Local(name = "inputX") int inputX, @Local(name = "inputY") int inputY) {
         if(itemStack instanceof FakeStack<?> holder) {
             holder.renderAsInput(graphics, mouseX, mouseY, inputX, inputY);
@@ -137,7 +137,7 @@ public abstract class FactoryPanelScreenMixin extends AbstractSimiScreen impleme
         }
     }
 
-    @ModifyExpressionValue(method = "mouseScrolled", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/item/ItemStack;isEmpty()Z"))
+    @ModifyExpressionValue(method = "mouseScrolled", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/item/ItemStack;isEmpty()Z"), remap = true)
     private boolean mouseScrolled(boolean original, @Local(name = "itemStack") BigItemStack itemStack) {
         if(itemStack instanceof FakeStack<?>) return false;
         return original;
@@ -148,8 +148,7 @@ public abstract class FactoryPanelScreenMixin extends AbstractSimiScreen impleme
             at = @At(
                     value = "INVOKE",
                     target = "Lnet/minecraft/util/Mth;clamp(III)I"
-            )
-    )
+            ), remap = true)
     private int mouseScrolled(
             int value,
             int min,
@@ -158,8 +157,7 @@ public abstract class FactoryPanelScreenMixin extends AbstractSimiScreen impleme
             @Local(name = "itemStack") BigItemStack itemStack,
             @Local(argsOnly = true, ordinal = 0) double mouseX,
             @Local(argsOnly = true, ordinal = 1) double mouseY,
-            @Local(argsOnly = true, ordinal = 2) double scrollX,
-            @Local(argsOnly = true, ordinal = 3) double scrollY
+            @Local(argsOnly = true, ordinal = 2) double scrollY
     ) {
         if (!(itemStack instanceof FakeStack<?> fs)) {
             return original.call(value, min, max);
@@ -177,7 +175,7 @@ public abstract class FactoryPanelScreenMixin extends AbstractSimiScreen impleme
             return clampedResult;
         }
 
-        return fs.mouseScrolled(mouseX, mouseY, scrollX, scrollY, hasShiftDown(), hasControlDown(), hasAltDown());
+        return fs.mouseScrolled(mouseX, mouseY, scrollY, hasShiftDown(), hasControlDown(), hasAltDown());
     }
 
     @Inject(method = "searchForCraftingRecipe", at = @At("HEAD"), cancellable = true)

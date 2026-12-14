@@ -1,5 +1,6 @@
 package net.liukrast.deployer.lib.mixin;
 
+import net.liukrast.deployer.lib.network.Network;
 import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
@@ -17,7 +18,6 @@ import net.createmod.catnip.gui.AbstractSimiScreen;
 import net.createmod.catnip.gui.TextureSheetSegment;
 import net.createmod.catnip.gui.UIRenderHelper;
 import net.createmod.catnip.platform.CatnipServices;
-import net.createmod.catnip.platform.services.NetworkHelper;
 import net.liukrast.deployer.lib.blockEntity.behaviour.advancedValueSettings.AdvancedValueSettingsPacket;
 import net.liukrast.deployer.lib.blockEntity.behaviour.advancedValueSettings.RowData;
 import net.liukrast.deployer.lib.blockEntity.behaviour.advancedValueSettings.ValueEditBox;
@@ -29,7 +29,7 @@ import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
-import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import net.minecraftforge.network.simple.SimpleChannel;
 import org.lwjgl.glfw.GLFW;
 import org.objectweb.asm.Opcodes;
 import org.spongepowered.asm.mixin.Mixin;
@@ -43,7 +43,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Function;
 
-@Mixin(ValueSettingsScreen.class)
+@Mixin(value = ValueSettingsScreen.class, remap = false)
 public abstract class ValueSettingsScreenMixin extends AbstractSimiScreen implements VSSExtension {
 
     @Unique private ValueEditBox deployer$valueEditBox;
@@ -53,9 +53,10 @@ public abstract class ValueSettingsScreenMixin extends AbstractSimiScreen implem
     @Unique private final List<RowData> deployer$rowData = new ArrayList<>();
     @Unique private Function<ValueSettings, Pair<Integer, String>> deployer$formatter;
     @Unique private int deployer$lastRow;
-    @Unique private final Component deployer$tip = Component.translatable("deployer.gui.value_settings.press_to_open_value_box",
-            DeployerKeys.VALUE_EDIT_BOX.getKeyMapping().getTranslatedKeyMessage()
-    );
+    @Unique
+    private Component deployer$tip() {
+        return Component.translatable("deployer.gui.value_settings.press_to_open_value_box", DeployerKeys.VALUE_EDIT_BOX.getKeyMapping().getTranslatedKeyMessage());
+    }
 
     @Shadow private int maxLabelWidth;
     @Shadow private int valueBarWidth;
@@ -152,7 +153,7 @@ public abstract class ValueSettingsScreenMixin extends AbstractSimiScreen implem
 
     @ModifyExpressionValue(method = "renderWindow", at = @At(value = "INVOKE", target = "Ljava/lang/Math;max(II)I", ordinal = 0))
     private int getFattestLabel(int original, @Local(name = "title") Component title) {
-        return deployer$valueBoxReady() ? Math.max(original, font.width(deployer$tip)) : font.width(title);
+        return deployer$valueBoxReady() ? Math.max(original, font.width(deployer$tip())) : font.width(title);
     }
 
     // Redundant
@@ -171,7 +172,7 @@ public abstract class ValueSettingsScreenMixin extends AbstractSimiScreen implem
 
     @WrapOperation(
             method = "renderWindow",
-            at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/GuiGraphics;drawString(Lnet/minecraft/client/gui/Font;Lnet/minecraft/network/chat/Component;IIIZ)I", ordinal = 1)
+            at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/GuiGraphics;drawString(Lnet/minecraft/client/gui/Font;Lnet/minecraft/network/chat/Component;IIIZ)I", ordinal = 1, remap = true)
     )
     private int drawString(
             GuiGraphics instance,
@@ -186,7 +187,7 @@ public abstract class ValueSettingsScreenMixin extends AbstractSimiScreen implem
     ) {
         if (!deployer$active) {
             if (!deployer$rowData.isEmpty())
-                instance.drawString(font, deployer$tip, textX - font.width(deployer$tip) / 2, y2 + windowHeight + 33, 0xdddddd, false);
+                instance.drawString(font, deployer$tip(), textX - font.width(deployer$tip()) / 2, y2 + windowHeight + 33, 0xdddddd, false);
             return original.call(instance, font, text, x, y, color, dropShadow);
         }
         return 0;
@@ -222,7 +223,7 @@ public abstract class ValueSettingsScreenMixin extends AbstractSimiScreen implem
             method = "renderWindow",
             slice = @Slice(
                     from = @At(value = "INVOKE", target = "Lnet/createmod/catnip/gui/UIRenderHelper;drawCropped(Lnet/minecraft/client/gui/GuiGraphics;IIIIILnet/createmod/catnip/gui/TextureSheetSegment;)V", ordinal = 0),
-                    to = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/GuiGraphics;drawString(Lnet/minecraft/client/gui/Font;Lnet/minecraft/network/chat/Component;IIIZ)I", ordinal = 2)
+                    to = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/GuiGraphics;drawString(Lnet/minecraft/client/gui/Font;Lnet/minecraft/network/chat/Component;IIIZ)I", ordinal = 2, remap = true)
             ),
             at = @At(value = "FIELD", target = "Lcom/simibubi/create/foundation/blockEntity/behaviour/ValueSettingsScreen;valueBarWidth:I", opcode = Opcodes.GETFIELD)
     )
@@ -311,7 +312,7 @@ public abstract class ValueSettingsScreenMixin extends AbstractSimiScreen implem
         return super.mouseClicked(mouseX, mouseY, button);
     }
 
-    @Inject(method = "mouseReleased", at = @At(value = "HEAD"), cancellable = true)
+    @Inject(method = "mouseReleased", at = @At(value = "HEAD"), cancellable = true, remap = true)
     private void mouseReleased(double pMouseX, double pMouseY, int pButton, CallbackInfoReturnable<Boolean> cir) {
         if (deployer$valueBoxReady() && DeployerKeys.VALUE_EDIT_BOX.getKeyMapping().matchesMouse(pButton)) {
             deployer$activateValueEditBox();
@@ -322,7 +323,7 @@ public abstract class ValueSettingsScreenMixin extends AbstractSimiScreen implem
         }
     }
 
-    @ModifyExpressionValue(method = "mouseReleased", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/KeyMapping;matchesMouse(I)Z"))
+    @ModifyExpressionValue(method = "mouseReleased", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/KeyMapping;matchesMouse(I)Z"), remap = true)
     private boolean shouldClose$1(boolean original) {
         return !deployer$active && original;
     }
@@ -337,7 +338,7 @@ public abstract class ValueSettingsScreenMixin extends AbstractSimiScreen implem
         return super.mouseDragged(mouseX, mouseY, button, dragX, dragY);
     }
 
-    @Inject(method = "keyReleased", at = @At(value = "HEAD"), cancellable = true)
+    @Inject(method = "keyReleased", at = @At(value = "HEAD"), cancellable = true, remap = true)
     private void keyReleased(int pKeyCode, int pScanCode, int pModifiers, CallbackInfoReturnable<Boolean> cir) {
         if (deployer$valueBoxReady() && DeployerKeys.VALUE_EDIT_BOX.getKeyMapping().matches(pKeyCode, pScanCode)) {
             deployer$activateValueEditBox();
@@ -345,21 +346,21 @@ public abstract class ValueSettingsScreenMixin extends AbstractSimiScreen implem
         }
     }
 
-    @ModifyExpressionValue(method = "keyReleased", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/KeyMapping;matches(II)Z"))
+    @ModifyExpressionValue(method = "keyReleased", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/KeyMapping;matches(II)Z"), remap = true)
     private boolean shouldClose(boolean original) {
         return !deployer$active && original;
     }
 
     @WrapOperation(
             method = "saveAndClose",
-            at = @At(value = "INVOKE", target = "Lnet/createmod/catnip/platform/services/NetworkHelper;sendToServer(Lnet/minecraft/network/protocol/common/custom/CustomPacketPayload;)V")
+            at = @At(value = "INVOKE", target = "Lnet/minecraftforge/network/simple/SimpleChannel;sendToServer(Ljava/lang/Object;)V")
     )
-    private void setValue(NetworkHelper instance, CustomPacketPayload packet, Operation<Void> original) {
+    private void setValue(SimpleChannel instance, Object packet, Operation<Void> original) {
         if (!deployer$active) {
             original.call(instance, packet);
             return;
         }
-        CatnipServices.NETWORK.sendToServer(
+        Network.sendToServer(
                 new AdvancedValueSettingsPacket(pos, deployer$valueEditBox.getRow(), deployer$valueEditBox.getParsedValue(), ((ValueSettingsPacketAccessor) packet), netId)
         );
     }

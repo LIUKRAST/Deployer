@@ -273,7 +273,7 @@ public abstract class AbstractPackagerBlockEntity<K,V,H> extends PackagerBlockEn
         boolean requestQueue = queuedRequests != null;
 
         if (requestQueue && !queuedRequests.isEmpty()) {
-            nextRequest = queuedRequests.getFirst();
+            nextRequest = queuedRequests.get(0);
             fixedAddress = nextRequest.address();
             fixedOrderId = nextRequest.orderId();
             linkIndexInOrder = nextRequest.linkIndex();
@@ -327,12 +327,12 @@ public abstract class AbstractPackagerBlockEntity<K,V,H> extends PackagerBlockEn
                     }
 
                     finalPackageAtLink = true;
-                    queuedRequests.removeFirst();
+                    queuedRequests.remove(0);
                     if (queuedRequests.isEmpty())
                         break Outer;
                     int previousCount = nextRequest.packageCounter()
                             .intValue();
-                    nextRequest = queuedRequests.getFirst();
+                    nextRequest = queuedRequests.get(0);
                     assert fixedAddress != null;
                     if (!fixedAddress.equals(nextRequest.address()))
                         break Outer;
@@ -355,7 +355,7 @@ public abstract class AbstractPackagerBlockEntity<K,V,H> extends PackagerBlockEn
 
         if (!anyItemPresent) {
             if (nextRequest != null)
-                queuedRequests.removeFirst();
+                queuedRequests.remove(0);
             return;
         }
 
@@ -368,7 +368,7 @@ public abstract class AbstractPackagerBlockEntity<K,V,H> extends PackagerBlockEn
         if (requestQueue) {
             GenericPackageItem.setOrder(type, createdBox, fixedOrderId, linkIndexInOrder, finalLinkInOrder, packageIndexAtLink,
                     finalPackageAtLink, orderContext);
-            createdBox.set(DeployerDataComponentTypes.ORDER_STOCK_TYPE_DATA, new OrderStockTypeData(index, isFinal));
+            DeployerDataComponentTypes.ORDER_STOCK_TYPE_DATA.set(createdBox, new OrderStockTypeData(index, isFinal));
         }
         if (!requestQueue && !signBasedAddress.isBlank())
             PackageItem.addAddress(createdBox, signBasedAddress);
@@ -471,12 +471,12 @@ public abstract class AbstractPackagerBlockEntity<K,V,H> extends PackagerBlockEn
         var type = getStockType().packageHandler();
         var packageOrderData = type.packageOrderData();
         var packageOrderContext = type.packageOrderContext();
-        if (box.has(packageOrderData)) {
-            GenericPackageOrderData<V> data = box.get(packageOrderData);
+        if (packageOrderData.has(box)) {
+            GenericPackageOrderData<V> data = packageOrderData.get(box);
             assert data != null; //Might not be correct
             return data.orderContext();
-        } else if (box.has(packageOrderContext)) {
-            return box.get(packageOrderContext);
+        } else if (packageOrderContext.has(box)) {
+            return packageOrderContext.get(box);
         } else {
             return null;
         }

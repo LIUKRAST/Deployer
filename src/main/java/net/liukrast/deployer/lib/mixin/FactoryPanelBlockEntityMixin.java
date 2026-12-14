@@ -8,7 +8,6 @@ import net.liukrast.deployer.lib.Deployer;
 import net.liukrast.deployer.lib.logistics.board.AbstractPanelBehaviour;
 import net.liukrast.deployer.lib.registry.DeployerRegistries;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.level.block.entity.BlockEntityType;
@@ -26,7 +25,7 @@ import java.util.UUID;
 
 import static com.simibubi.create.content.logistics.factoryBoard.FactoryPanelBlock.PanelSlot;
 
-@Mixin(FactoryPanelBlockEntity.class)
+@Mixin(value = FactoryPanelBlockEntity.class, remap = false)
 public abstract class FactoryPanelBlockEntityMixin extends SmartBlockEntity {
 
     @Shadow public EnumMap<PanelSlot, FactoryPanelBehaviour> panels;
@@ -36,7 +35,7 @@ public abstract class FactoryPanelBlockEntityMixin extends SmartBlockEntity {
     }
 
     @Inject(method = "read", at = @At("HEAD"))
-    private void read(CompoundTag tag, HolderLookup.Provider registries, boolean clientPacket, CallbackInfo ci) {
+    private void read(CompoundTag tag, boolean clientPacket, CallbackInfo ci) {
         var instance = FactoryPanelBlockEntity.class.cast(this);
         var customPanels = tag.getCompound("CustomPanels");
         for(PanelSlot slot : PanelSlot.values()) {

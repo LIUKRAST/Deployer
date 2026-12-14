@@ -1,9 +1,7 @@
 package net.liukrast.deployer.lib.registry;
 
 import com.simibubi.create.AllBlocks;
-import com.simibubi.create.AllDataComponents;
 import com.simibubi.create.content.equipment.clipboard.ClipboardBlockEntity;
-import com.simibubi.create.content.equipment.clipboard.ClipboardContent;
 import com.simibubi.create.content.equipment.clipboard.ClipboardEntry;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -35,9 +33,9 @@ public class DeployerExtraPanelConnections {
                 return Optional.of(String.join("", Arrays.stream(sign.getFrontText().getMessages(false)).map(Component::getString).toArray(String[]::new)));
             }
             if(be instanceof ClipboardBlockEntity clipboard) {
-                var entries = ClipboardEntry.readAll(clipboard.components().getOrDefault(AllDataComponents.CLIPBOARD_CONTENT, ClipboardContent.EMPTY));
-                if(entries.isEmpty()) entries.addFirst(new ArrayList<>());
-                return Optional.of(String.join("", entries.getFirst().stream().map(entry -> entry.text.getString()).toArray(String[]::new)));
+                var entries = ClipboardEntry.readAll(clipboard.dataContainer);
+                if(entries.isEmpty()) entries.add(0, new ArrayList<>());
+                return Optional.of(String.join("", entries.get(0).stream().map(entry -> entry.text.getString()).toArray(String[]::new)));
             }
             return Optional.empty();
         }, stringSources);

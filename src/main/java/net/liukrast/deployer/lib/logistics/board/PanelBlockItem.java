@@ -7,7 +7,6 @@ import com.simibubi.create.content.logistics.factoryBoard.FactoryPanelBlockEntit
 import com.simibubi.create.content.logistics.factoryBoard.FactoryPanelBlockItem;
 import com.simibubi.create.content.logistics.packagerLink.LogisticallyLinkedBlockItem;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionResult;
@@ -89,7 +88,7 @@ public class PanelBlockItem extends BlockItem {
     public @NotNull InteractionResult useOn(@NotNull UseOnContext context) {
         InteractionResult interactionResult = this.place(new BlockPlaceContext(context));
         var player = context.getPlayer();
-        if (!interactionResult.consumesAction() && context.getItemInHand().has(DataComponents.FOOD) && player != null) {
+        if (!interactionResult.consumesAction() && context.getItemInHand().isEdible() && player != null) {
             InteractionResult result = super.use(context.getLevel(), player, context.getHand()).getResult();
             return result == InteractionResult.CONSUME ? InteractionResult.CONSUME_PARTIAL : result;
         } else {

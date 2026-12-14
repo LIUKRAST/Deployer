@@ -9,7 +9,7 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
-import net.neoforged.neoforge.event.level.LevelEvent;
+import net.minecraftforge.event.level.LevelEvent;
 
 import java.util.Collection;
 import java.util.function.Supplier;
@@ -53,7 +53,7 @@ public class PanelConnection<T> {
     /**
      * Registers a block-specific listener that supplies custom connection logic.
      * The listener will only apply to the provided blocks.
-     * Usually, these are registered on a {@link net.neoforged.neoforge.event.level.LevelEvent.Load}.
+     * Usually, these are registered on a {@link net.minecraftforge.event.level.LevelEvent.Load}.
      * See {@link net.liukrast.deployer.lib.Deployer#loadLevel(LevelEvent.Load)} for reference
      *
      * @param supplier    the connection logic for matching blocks

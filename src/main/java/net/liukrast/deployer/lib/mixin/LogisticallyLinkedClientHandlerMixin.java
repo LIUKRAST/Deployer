@@ -11,7 +11,7 @@ import net.minecraft.world.item.ItemStack;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 
-@Mixin(LogisticallyLinkedClientHandler.class)
+@Mixin(value = LogisticallyLinkedClientHandler.class, remap = false)
 public class LogisticallyLinkedClientHandlerMixin {
     @Definition(id = "mainHandItem", local = @Local(type = ItemStack.class, name = "mainHandItem"))
     @Definition(id = "getItem", method = "Lnet/minecraft/world/item/ItemStack;getItem()Lnet/minecraft/world/item/Item;")

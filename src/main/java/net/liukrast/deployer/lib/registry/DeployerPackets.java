@@ -1,7 +1,7 @@
 package net.liukrast.deployer.lib.registry;
 
-import net.createmod.catnip.net.base.BasePacketPayload;
-import net.createmod.catnip.net.base.CatnipPacketRegistry;
+import net.liukrast.deployer.lib.network.BasePacketPayload;
+import net.liukrast.deployer.lib.network.PacketRegistry;
 import net.liukrast.deployer.lib.Deployer;
 import net.liukrast.deployer.lib.blockEntity.behaviour.advancedValueSettings.AdvancedValueSettingsPacket;
 import net.liukrast.deployer.lib.logistics.board.connection.PanelSpecialSetupPacket;
@@ -11,9 +11,8 @@ import net.liukrast.deployer.lib.logistics.requester.RequesterRequestDataPacket;
 import net.liukrast.deployer.lib.logistics.stockTicker.GenericOrderRequestPacket;
 import net.liukrast.deployer.lib.logistics.stockTicker.LogisticalStockGenericRequestPacket;
 import net.liukrast.deployer.lib.logistics.stockTicker.LogisticalStockGenericResponsePacket;
-import net.minecraft.network.RegistryFriendlyByteBuf;
-import net.minecraft.network.codec.StreamCodec;
-import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import net.minecraft.network.FriendlyByteBuf;
+import net.liukrast.deployer.lib.network.codec.StreamCodec;
 
 import java.util.Locale;
 
@@ -28,26 +27,22 @@ public enum DeployerPackets implements BasePacketPayload.PacketTypeProvider {
     ADVANCED_VALUE_SETTINGS(AdvancedValueSettingsPacket.class, AdvancedValueSettingsPacket.STREAM_CODEC)
     ;
 
-    private final CatnipPacketRegistry.PacketType<?> type;
+    private final PacketRegistry.PacketType<?> type;
 
-    @SuppressWarnings("unchecked")
-    <T extends BasePacketPayload> DeployerPackets(Class<T> clazz, StreamCodec<? super RegistryFriendlyByteBuf, ? extends T> codec) {
+    <T extends BasePacketPayload> DeployerPackets(Class<T> clazz, StreamCodec<? super FriendlyByteBuf, ? extends T> codec) {
         String name = this.name().toLowerCase(Locale.ROOT);
-        StreamCodec<RegistryFriendlyByteBuf, T> unchecked = (StreamCodec<RegistryFriendlyByteBuf, T>) codec;
-        this.type = new CatnipPacketRegistry.PacketType<>(
-                new CustomPacketPayload.Type<>(Deployer.CONSTANTS.id(name)),
-                clazz, unchecked
-        );
+        @SuppressWarnings("unchecked")
+        StreamCodec<? super FriendlyByteBuf, T> unchecked = (StreamCodec<? super FriendlyByteBuf, T>) codec;
+        this.type = new PacketRegistry.PacketType<>(Deployer.CONSTANTS.id(name), clazz, unchecked);
     }
 
-    @SuppressWarnings("unchecked")
     @Override
-    public <T extends CustomPacketPayload> CustomPacketPayload.Type<T> getType() {
-        return (CustomPacketPayload.Type<T>) this.type.type();
+    public PacketRegistry.PacketType<?> getType() {
+        return this.type;
     }
 
     public static void register() {
-        CatnipPacketRegistry packetRegistry = new CatnipPacketRegistry(Deployer.CONSTANTS.getModId(), Deployer.CONSTANTS.getProtocol());
+        PacketRegistry packetRegistry = new PacketRegistry(Deployer.CONSTANTS.getModId(), Deployer.CONSTANTS.getProtocol());
         for (DeployerPackets packet : values()) {
             packetRegistry.registerPacket(packet.type);
         }

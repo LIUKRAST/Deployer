@@ -1,5 +1,6 @@
 package net.liukrast.deployer.lib.mixin;
 
+import net.liukrast.deployer.lib.network.Network;
 import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
 import com.simibubi.create.content.logistics.box.PackageStyles;
 import com.simibubi.create.content.logistics.redstoneRequester.RedstoneRequesterMenu;
@@ -32,7 +33,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 import java.util.*;
 
-@Mixin(RedstoneRequesterScreen.class)
+@Mixin(value = RedstoneRequesterScreen.class, remap = false)
 public abstract class RedstoneRequesterScreenMixin extends AbstractSimiContainerScreen<RedstoneRequesterMenu> implements RRSExtension {
 
     @Unique private static final ResourceLocation deployer$TEXTURE = Deployer.CONSTANTS.id("textures/gui/stock_keeper_tabs.png");
@@ -40,7 +41,7 @@ public abstract class RedstoneRequesterScreenMixin extends AbstractSimiContainer
     @Unique private TabsWidget<RequesterTabScreen<?>> deployer$tabsWidget;
     @Unique private Map<StockInventoryType<?,?,?>, GenericOrderContained<?>> deployer$extraOrders;
 
-    @Unique private final ItemStack deployer$DEFAULT_ICON = PackageStyles.STANDARD_BOXES.getFirst().getDefaultInstance();
+    @Unique private final ItemStack deployer$DEFAULT_ICON = PackageStyles.STANDARD_BOXES.get(0).getDefaultInstance();
     @Unique private static final Component deployer$DEFAULT_TITLE = Component.translatable("stock_inventory_type.items");
 
     @Unique private static final int[] deployer$INTERNAL_DIM = {
@@ -56,10 +57,10 @@ public abstract class RedstoneRequesterScreenMixin extends AbstractSimiContainer
 
     @Inject(method = "<init>", at = @At(value = "RETURN"))
     private void init(RedstoneRequesterMenu container, Inventory inv, Component title, CallbackInfo ci) {
-        CatnipServices.NETWORK.sendToServer(new RequesterRequestDataPacket(container.contentHolder.getBlockPos()));
+        Network.sendToServer(new RequesterRequestDataPacket(container.contentHolder.getBlockPos()));
     }
 
-    @Inject(method = "init", at = @At("TAIL"))
+    @Inject(method = "init", at = @At("TAIL"), remap = true)
     private void init(CallbackInfo ci) {
         if(deployer$tabs == null || deployer$tabs.isEmpty()) return;
         this.addWidget(deployer$tabsWidget = new TabsWidget<>(
@@ -91,7 +92,7 @@ public abstract class RedstoneRequesterScreenMixin extends AbstractSimiContainer
         deployer$tabs.forEach(screen -> screen.init(minecraft, deployer$INTERNAL_DIM[2], deployer$INTERNAL_DIM[3]));
     }
 
-    @Inject(method = "renderBg", at = @At("TAIL"))
+    @Inject(method = "renderBg", at = @At("TAIL"), remap = true)
     private void renderBg(GuiGraphics graphics, float partialTicks, int mouseX, int mouseY, CallbackInfo ci) {
         int x = getGuiLeft();
         int y = getGuiTop();
@@ -136,13 +137,13 @@ public abstract class RedstoneRequesterScreenMixin extends AbstractSimiContainer
         return false;
     }
 
-    @Inject(method = "mouseScrolled", at = @At("HEAD"), cancellable = true)
-    public void mouseScrolled(double mouseX, double mouseY, double scrollX, double scrollY, CallbackInfoReturnable<Boolean> cir) {
+    @Inject(method = "mouseScrolled", at = @At("HEAD"), cancellable = true, remap = true)
+    public void mouseScrolled(double mouseX, double mouseY, double scrollY, CallbackInfoReturnable<Boolean> cir) {
         if (deployer$tabsWidget == null || deployer$tabsWidget.getSelected() == null) return;
         double mX = mouseX -getGuiLeft()-deployer$INTERNAL_DIM[0];
         double mY = mouseY -getGuiTop()-deployer$INTERNAL_DIM[1];
         if(deployer$isInArea(mX, mY)) {
-            cir.setReturnValue(deployer$tabsWidget.getSelected().mouseScrolled(mX, mY, scrollX, scrollY));
+            cir.setReturnValue(deployer$tabsWidget.getSelected().mouseScrolled(mX, mY, scrollY));
             cir.cancel();
         }
     }
@@ -210,7 +211,7 @@ public abstract class RedstoneRequesterScreenMixin extends AbstractSimiContainer
         deployer$tabs.forEach(screen -> screen.init(minecraft, deployer$INTERNAL_DIM[2], deployer$INTERNAL_DIM[3]));
     }
 
-    @Inject(method = "removed", at = @At("HEAD"))
+    @Inject(method = "removed", at = @At("HEAD"), remap = true)
     private void removed(CallbackInfo ci) {
         if(deployer$tabs == null || deployer$tabs.isEmpty()) return;
         Map<StockInventoryType<?,?,?>, GenericOrderContained<?>> exportData = new HashMap<>();
@@ -219,6 +220,6 @@ public abstract class RedstoneRequesterScreenMixin extends AbstractSimiContainer
             if(data == null || data.isEmpty()) continue;
             exportData.put(tab.getType(), data);
         }
-        CatnipServices.NETWORK.sendToServer(new RequesterExtraDataC2SPacket(menu.contentHolder.getBlockPos(), exportData));
+        Network.sendToServer(new RequesterExtraDataC2SPacket(menu.contentHolder.getBlockPos(), exportData));
     }
 }

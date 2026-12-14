@@ -1,5 +1,7 @@
 package net.liukrast.deployer.lib.blockEntity.behaviour.advancedValueSettings;
 
+import net.minecraft.util.Mth;
+
 import com.simibubi.create.foundation.gui.AllGuiTextures;
 import net.createmod.catnip.gui.UIRenderHelper;
 import net.liukrast.deployer.lib.registry.DeployerGuiTextures;
@@ -144,7 +146,7 @@ public class ValueEditBox extends EditBox {
                     : Integer.parseInt(str);
 
             if (value < rowData.minValue() || value > rowData.maxValue()) {
-                value = Math.clamp(value, rowData.minValue(), rowData.maxValue());
+                value = Mth.clamp(value, rowData.minValue(), rowData.maxValue());
                 setTextColor(0x800000);
                 if (subResponder != null)
                     subResponder.accept(false);

@@ -7,10 +7,10 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelAccessor;
-import net.neoforged.neoforge.event.VanillaGameEvent;
-import net.neoforged.neoforge.event.level.BlockEvent;
-import net.neoforged.neoforge.event.level.LevelEvent;
-import net.neoforged.neoforge.event.tick.LevelTickEvent;
+import net.minecraftforge.event.VanillaGameEvent;
+import net.minecraftforge.event.level.BlockEvent;
+import net.minecraftforge.event.level.LevelEvent;
+import net.minecraftforge.event.TickEvent;
 import org.jetbrains.annotations.ApiStatus;
 
 import java.util.*;
@@ -144,8 +144,9 @@ public final class PanelUpdateQueue {
 
     /* EVENTS */
 
-    public static void levelTickPost(LevelTickEvent.Post event) {
-        if (!(event.getLevel() instanceof ServerLevel level)) return;
+    public static void levelTickPost(TickEvent.LevelTickEvent event) {
+        if (event.phase != TickEvent.Phase.END) return;
+        if (!(event.level instanceof ServerLevel level)) return;
         PanelUpdateQueue queue = QUEUES.get(level);
         if (queue == null || queue.nextTick.isEmpty()) return;
         queue.pending.addAll(queue.nextTick);

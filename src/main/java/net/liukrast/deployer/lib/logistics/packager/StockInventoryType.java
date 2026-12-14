@@ -8,18 +8,17 @@ import net.liukrast.deployer.lib.logistics.GenericPackageOrderData;
 import net.liukrast.deployer.lib.logistics.packagerLink.GenericRequestPromise;
 import net.liukrast.deployer.lib.logistics.stockTicker.GenericOrder;
 import net.liukrast.deployer.lib.logistics.stockTicker.GenericOrderContained;
-import net.minecraft.core.Direction;
-import net.minecraft.core.component.DataComponentType;
-import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.liukrast.deployer.lib.component.DataComponentType;
+import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.chat.Component;
-import net.minecraft.network.codec.StreamCodec;
+import net.liukrast.deployer.lib.network.codec.StreamCodec;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
-import net.neoforged.neoforge.capabilities.BlockCapability;
+import net.minecraftforge.common.capabilities.Capability;
 import org.apache.commons.lang3.function.TriFunction;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
@@ -47,14 +46,14 @@ public abstract class StockInventoryType<K,V,H> {
         private final Codec<V> codec;
         private final Codec<GenericOrder<V>> orderCodec;
         private final Codec<GenericOrderContained<V>> orderContainedCodec;
-        private final StreamCodec<? super RegistryFriendlyByteBuf, V> streamCodec;
-        private final StreamCodec<RegistryFriendlyByteBuf, GenericOrder<V>> orderStreamCodec;
-        private final StreamCodec<RegistryFriendlyByteBuf, GenericOrderContained<V>> orderContainedStreamCodec;
+        private final StreamCodec<? super FriendlyByteBuf, V> streamCodec;
+        private final StreamCodec<FriendlyByteBuf, GenericOrder<V>> orderStreamCodec;
+        private final StreamCodec<FriendlyByteBuf, GenericOrderContained<V>> orderContainedStreamCodec;
 
 
         public IValueHandler(
                 Codec<V> codec,
-                StreamCodec<? super RegistryFriendlyByteBuf, V> streamCodec
+                StreamCodec<? super FriendlyByteBuf, V> streamCodec
         ) {
             this(codec,
                     GenericOrder::simpleCodec,
@@ -70,9 +69,9 @@ public abstract class StockInventoryType<K,V,H> {
                 Codec<V> codec,
                 BiFunction<Codec<V>, Hash.Strategy<? super V>, Codec<GenericOrder<V>>> orderFactory,
                 TriFunction<Codec<GenericOrder<V>>, Codec<V>, Hash.Strategy<? super V>, Codec<GenericOrderContained<V>>> orderContainedFactory,
-                StreamCodec<? super RegistryFriendlyByteBuf, V> streamCodec,
-                BiFunction<StreamCodec<? super RegistryFriendlyByteBuf, V>, Hash.Strategy<? super V>, StreamCodec<RegistryFriendlyByteBuf, GenericOrder<V>>> orderStreamFactory,
-                Function<StreamCodec<RegistryFriendlyByteBuf, GenericOrder<V>>, StreamCodec<RegistryFriendlyByteBuf, GenericOrderContained<V>>> orderContainedStreamFactory
+                StreamCodec<? super FriendlyByteBuf, V> streamCodec,
+                BiFunction<StreamCodec<? super FriendlyByteBuf, V>, Hash.Strategy<? super V>, StreamCodec<FriendlyByteBuf, GenericOrder<V>>> orderStreamFactory,
+                Function<StreamCodec<FriendlyByteBuf, GenericOrder<V>>, StreamCodec<FriendlyByteBuf, GenericOrderContained<V>>> orderContainedStreamFactory
         ) {
             this.codec = codec;
             this.streamCodec = streamCodec;
@@ -92,15 +91,15 @@ public abstract class StockInventoryType<K,V,H> {
         public Codec<GenericOrderContained<V>> orderContainedCodec() {
             return orderContainedCodec;
         }
-        public StreamCodec<? super RegistryFriendlyByteBuf, V> streamCodec() {
+        public StreamCodec<? super FriendlyByteBuf, V> streamCodec() {
             return streamCodec;
         }
 
-        public StreamCodec<RegistryFriendlyByteBuf, GenericOrder<V>> orderStreamCodec() {
+        public StreamCodec<FriendlyByteBuf, GenericOrder<V>> orderStreamCodec() {
             return orderStreamCodec;
         }
 
-        public StreamCodec<RegistryFriendlyByteBuf, GenericOrderContained<V>> orderContainedStreamCodec() {
+        public StreamCodec<FriendlyByteBuf, GenericOrderContained<V>> orderContainedStreamCodec() {
             return orderContainedStreamCodec;
         }
 
@@ -215,16 +214,16 @@ public abstract class StockInventoryType<K,V,H> {
         }
         default void setOrder(ItemStack box, int orderId, int linkIndex, boolean isFinalLink, int fragmentIndex, boolean isFinal, @Nullable GenericOrderContained<V> orderContext) {
             GenericPackageOrderData<V> order = new GenericPackageOrderData<>(orderId, linkIndex, isFinalLink, fragmentIndex, isFinal, orderContext);
-            box.set(packageOrderData(), order);
+            packageOrderData().set(box, order);
         }
-        void appendHoverText(ItemStack stack, Item.TooltipContext tooltipContext, List<Component> tooltipComponents,
+        void appendHoverText(ItemStack stack, @Nullable Level level, List<Component> tooltipComponents,
                              TooltipFlag tooltipFlag, H handler);
     }
 
     /**
      * @return The capability packagers use to find the handler of the block they face
      */
-    public abstract BlockCapability<H, @Nullable Direction> getBlockCapability();
+    public abstract Capability<H> getBlockCapability();
 
     public final SimpleRegistry<Block, GenericUnpackingHandler<K,V,H>> registry = SimpleRegistry.create();
 
@@ -287,7 +286,7 @@ public abstract class StockInventoryType<K,V,H> {
         if (targetBE == null)
             return false;
 
-        H targetInv = level.getCapability(getBlockCapability(), pos, state, targetBE, side);
+        H targetInv = targetBE.getCapability(getBlockCapability(), side).resolve().orElse(null);
         if (targetInv == null)
             return false;
 

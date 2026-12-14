@@ -3,7 +3,7 @@ package net.liukrast.deployer.lib.logistics.board;
 import com.simibubi.create.content.logistics.factoryBoard.FactoryPanelBehaviour;
 import com.simibubi.create.content.logistics.factoryBoard.FactoryPanelBlockEntity;
 import com.simibubi.create.content.logistics.factoryBoard.FactoryPanelPosition;
-import com.simibubi.create.foundation.networking.BlockEntityConfigurationPacket;
+import net.liukrast.deployer.lib.network.BlockEntityConfigurationPacket;
 import net.minecraft.server.level.ServerPlayer;
 
 public abstract class PanelConfigurationPacket<A extends AbstractPanelBehaviour> extends BlockEntityConfigurationPacket<FactoryPanelBlockEntity> {

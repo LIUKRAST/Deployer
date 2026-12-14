@@ -18,7 +18,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import java.util.ArrayList;
 import java.util.List;
 
-@Mixin(PackageVisual.class)
+@Mixin(value = PackageVisual.class, remap = false)
 public abstract class PackageVisualMixin extends AbstractEntityVisual<PackageEntity> {
     @Unique
     private final List<PackageVisualExtension.Entity> deployer$extensions = new ArrayList<>();
@@ -27,7 +27,7 @@ public abstract class PackageVisualMixin extends AbstractEntityVisual<PackageEnt
         super(ctx, entity, partialTick);
     }
 
-    @Inject(method = "<init>", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/item/ItemStack;isEmpty()Z"))
+    @Inject(method = "<init>", at = @At("RETURN"))
     private void init(VisualizationContext ctx, PackageEntity entity, float partialTick, CallbackInfo ci) {
         deployer$extensions.addAll(ClientRegisterHelpers.getEntityVisuals()
                 .filter(factory -> factory.validForPackage(entity))

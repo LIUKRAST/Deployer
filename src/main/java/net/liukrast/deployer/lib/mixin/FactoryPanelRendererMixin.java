@@ -18,7 +18,6 @@ import net.createmod.catnip.render.SpriteShiftEntry;
 import net.createmod.catnip.render.SuperByteBuffer;
 import net.createmod.catnip.theme.Color;
 import net.liukrast.deployer.lib.DeployerClient;
-import net.liukrast.deployer.lib.compat.sable.SableCompat;
 import net.liukrast.deployer.lib.helper.ClientRegisterHelpers;
 import net.liukrast.deployer.lib.logistics.board.AbstractPanelBehaviour;
 import net.liukrast.deployer.lib.logistics.board.connection.*;
@@ -47,7 +46,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import java.util.List;
 import java.util.Optional;
 
-@Mixin(FactoryPanelRenderer.class)
+@Mixin(value = FactoryPanelRenderer.class, remap = false)
 public class FactoryPanelRendererMixin {
     @Unique private static long deployer$timer = 0;
     @Unique private static final int deployer$INACTIVE = ConnectionLine.pack(0x888898);
@@ -333,14 +332,8 @@ public class FactoryPanelRendererMixin {
 
             Vec3 eyePos = mc.player.getEyePosition(partialTicks);
             Vec3 lookVec = mc.player.getViewVector(partialTicks);
-            double reach = mc.player.blockInteractionRange();
+            double reach = mc.player.getBlockReach();
             Vec3 rayEnd = eyePos.add(lookVec.scale(reach));
-
-            Pair<Vec3, Vec3> ray = SableCompat.setRayFromSubLevel(behaviour.blockEntity, eyePos, rayEnd, lookVec, reach);
-            if (ray != null) {
-                eyePos = ray.getFirst();
-                rayEnd = ray.getSecond();
-            }
 
             AABB worldAABB = aabb.move(behaviour.blockEntity.getBlockPos());
             Optional<Vec3> hit = worldAABB.clip(eyePos, rayEnd);

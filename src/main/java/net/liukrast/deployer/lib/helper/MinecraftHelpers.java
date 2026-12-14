@@ -4,14 +4,14 @@ import net.liukrast.deployer.lib.Deployer;
 import net.liukrast.deployer.lib.logistics.GenericPackageOrderData;
 import net.liukrast.deployer.lib.logistics.packager.StockInventoryType;
 import net.liukrast.deployer.lib.logistics.stockTicker.GenericOrderContained;
-import net.minecraft.core.component.DataComponentType;
+import net.liukrast.deployer.lib.component.DataComponentType;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
-import net.neoforged.neoforge.client.model.generators.*;
+import net.minecraftforge.client.model.generators.*;
 
 import java.util.Objects;
 import java.util.function.Function;

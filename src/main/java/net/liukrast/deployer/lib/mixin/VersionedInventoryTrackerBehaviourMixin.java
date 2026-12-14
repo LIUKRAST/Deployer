@@ -6,7 +6,7 @@ import net.liukrast.deployer.lib.mixinExtensions.VITBExtension;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 
-@Mixin(VersionedInventoryTrackerBehaviour.class)
+@Mixin(value = VersionedInventoryTrackerBehaviour.class, remap = false)
 public class VersionedInventoryTrackerBehaviourMixin implements VITBExtension {
     @Shadow private int ignoredId;
     @Shadow private int ignoredVersion;

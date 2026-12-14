@@ -1,5 +1,9 @@
 package net.liukrast.deployer.lib.logistics.board;
 
+import net.minecraftforge.network.NetworkHooks;
+import net.liukrast.deployer.lib.network.Network;
+import net.liukrast.deployer.lib.network.codec.StreamCodec;
+import net.liukrast.deployer.lib.network.codec.StreamCodecs;
 import com.google.common.collect.HashMultimap;
 import com.google.common.collect.Multimap;
 import com.simibubi.create.AllSoundEvents;
@@ -26,7 +30,6 @@ import net.liukrast.deployer.lib.logistics.board.connection.*;
 import net.liukrast.deployer.lib.registry.DeployerPanelConnections;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.Direction;
-import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
@@ -368,7 +371,7 @@ public abstract class OrderingPanelBehaviour extends AbstractPanelBehaviour impl
 
     protected void sendEffect(FactoryPanelPosition fromPos, boolean success) {
         if (getWorld() instanceof ServerLevel serverLevel)
-            CatnipServices.NETWORK.sendToClientsAround(serverLevel, getPos(), 64, new FactoryPanelEffectPacket(fromPos, getPanelPosition(), success));
+            Network.sendToClientsAround(serverLevel, getPos(), 64, new FactoryPanelEffectPacket(fromPos, getPanelPosition(), success));
     }
 
     private void tickOutline() {
@@ -376,7 +379,7 @@ public abstract class OrderingPanelBehaviour extends AbstractPanelBehaviour impl
     }
 
     @Override
-    public void easyWrite(CompoundTag nbt, HolderLookup.Provider registries, boolean clientPacket) {
+    public void easyWrite(CompoundTag nbt, boolean clientPacket) {
         nbt.putInt("Timer", timer);
         nbt.putInt("LastLevel", lastReportedLevelInStorage);
         nbt.putInt("LastPromised", lastReportedPromises);
@@ -387,17 +390,17 @@ public abstract class OrderingPanelBehaviour extends AbstractPanelBehaviour impl
         nbt.putInt("RecipeOutput", recipeOutput);
         nbt.putInt("PromiseClearingInterval", promiseClearingInterval);
         nbt.putUUID("Freq", network);
-        nbt.put("Craft", NBTHelper.writeItemList(activeCraftingArrangement, registries));
+        nbt.put("Craft", NBTHelper.writeItemList(activeCraftingArrangement));
     }
 
     @Override
-    public void easyWriteSafe(CompoundTag nbt, HolderLookup.Provider registries) {
+    public void easyWriteSafe(CompoundTag nbt) {
         nbt.putString("RecipeAddress", recipeAddress);
         nbt.putUUID("Freq", network);
     }
 
     @Override
-    public void easyRead(CompoundTag nbt, HolderLookup.Provider registries, boolean clientPacket) {
+    public void easyRead(CompoundTag nbt, boolean clientPacket) {
         timer = nbt.getInt("Timer");
         lastReportedLevelInStorage = nbt.getInt("LastLevel");
         lastReportedPromises = nbt.getInt("LastPromised");
@@ -569,7 +572,7 @@ public abstract class OrderingPanelBehaviour extends AbstractPanelBehaviour impl
             // Open screen for setting an item through JEI
             if (heldItem.isEmpty()) {
                 if (!client && player instanceof ServerPlayer sp)
-                    sp.openMenu(this, buf -> FactoryPanelPosition.STREAM_CODEC.encode(buf, getPanelPosition()));
+                    NetworkHooks.openScreen(sp, this, buf -> StreamCodecs.FACTORY_PANEL_POSITION.encode(buf, getPanelPosition()));
                 return;
             }
 

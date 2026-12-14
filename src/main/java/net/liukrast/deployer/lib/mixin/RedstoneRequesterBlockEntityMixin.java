@@ -12,7 +12,7 @@ import com.simibubi.create.content.logistics.redstoneRequester.RedstoneRequester
 import com.simibubi.create.content.logistics.redstoneRequester.RedstoneRequesterEffectPacket;
 import com.simibubi.create.content.logistics.stockTicker.PackageOrderWithCrafts;
 import com.simibubi.create.content.logistics.stockTicker.StockCheckingBlockEntity;
-import net.createmod.catnip.codecs.CatnipCodecUtils;
+import net.liukrast.deployer.lib.helper.CodecUtils;
 import net.createmod.catnip.platform.CatnipServices;
 import net.liukrast.deployer.lib.logistics.packager.AbstractInventorySummary;
 import net.liukrast.deployer.lib.logistics.packager.StockInventoryType;
@@ -21,7 +21,6 @@ import net.liukrast.deployer.lib.mixinExtensions.RRBEExtension;
 import net.liukrast.deployer.lib.mixinExtensions.SCBEExtension;
 import net.liukrast.deployer.lib.registry.DeployerRegistries;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
@@ -38,7 +37,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import java.util.Map;
 import java.util.stream.Collectors;
 
-@Mixin(RedstoneRequesterBlockEntity.class)
+@Mixin(value = RedstoneRequesterBlockEntity.class, remap = false)
 public abstract class RedstoneRequesterBlockEntityMixin extends StockCheckingBlockEntity implements RRBEExtension {
     @Shadow public boolean allowPartialRequests;
 
@@ -64,30 +63,30 @@ public abstract class RedstoneRequesterBlockEntityMixin extends StockCheckingBlo
     }
 
     @Inject(method = "read", at = @At("TAIL"))
-    private void read(CompoundTag tag, HolderLookup.Provider registries, boolean clientPacket, CallbackInfo ci) {
+    private void read(CompoundTag tag, boolean clientPacket, CallbackInfo ci) {
         CompoundTag specialData = tag.getCompound("deployer$encodedRequest");
         for(String key : specialData.getAllKeys()) {
             StockInventoryType<?,?,?> type = DeployerRegistries.STOCK_INVENTORY.get(ResourceLocation.parse(key));
             if(type == null) continue;
-            deployer$encodedRequests.put(type, CatnipCodecUtils.decode(type.valueHandler().orderContainedCodec(), registries, specialData.getCompound(key)).orElse(GenericOrderContained.empty()));
+            deployer$encodedRequests.put(type, CodecUtils.decode(type.valueHandler().orderContainedCodec(), specialData.getCompound(key)).orElse(GenericOrderContained.empty()));
         }
     }
 
     @SuppressWarnings("unchecked")
     @Inject(method = {"writeSafe", "write"}, at = @At("TAIL"))
-    private void writeSafe(CallbackInfo ci, @Local(argsOnly = true) CompoundTag tag, @Local(argsOnly = true) HolderLookup.Provider registries) {
+    private void writeSafe(CallbackInfo ci, @Local(argsOnly = true) CompoundTag tag) {
         CompoundTag specialData = new CompoundTag();
         for(var entry : deployer$encodedRequests.entrySet()) {
-            deployer$encode((StockInventoryType<?, Object, ?>) entry.getKey(), (GenericOrderContained<Object>) entry.getValue(), specialData, registries);
+            deployer$encode((StockInventoryType<?, Object, ?>) entry.getKey(), (GenericOrderContained<Object>) entry.getValue(), specialData);
         }
         tag.put("deployer$encodedRequest", specialData);
     }
 
     @Unique
-    private <K,V,H> void deployer$encode(StockInventoryType<K,V,H> type, GenericOrderContained<V> order, CompoundTag tag, HolderLookup.Provider registries) {
+    private <K,V,H> void deployer$encode(StockInventoryType<K,V,H> type, GenericOrderContained<V> order, CompoundTag tag) {
         var id = DeployerRegistries.STOCK_INVENTORY.getKey(type);
         if(id == null) return;
-        tag.put(id.toString(), CatnipCodecUtils.encode(type.valueHandler().orderContainedCodec(), registries, order).orElseThrow());
+        tag.put(id.toString(), CodecUtils.encode(type.valueHandler().orderContainedCodec(), order).orElseThrow());
     }
 
     @Override

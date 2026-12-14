@@ -1,5 +1,6 @@
 package net.liukrast.deployer.lib.logistics.packager;
 
+import net.liukrast.deployer.lib.network.Network;
 import com.simibubi.create.content.logistics.BigItemStack;
 import net.createmod.catnip.platform.CatnipServices;
 import net.liukrast.deployer.lib.logistics.stockTicker.LogisticalStockGenericResponsePacket;
@@ -248,7 +249,7 @@ public abstract class AbstractInventorySummary<K, V> {
         List<V> currentList = null;
 
         if(stacks.isEmpty())
-            CatnipServices.NETWORK.sendToClient(player, new LogisticalStockGenericResponsePacket<>(true, pos, type, Collections.emptyList()));
+            Network.sendToClient(player, new LogisticalStockGenericResponsePacket<>(true, pos, type, Collections.emptyList()));
 
         for(V entry : stacks) {
             if(currentList == null)
@@ -261,11 +262,11 @@ public abstract class AbstractInventorySummary<K, V> {
                 break;
             if(currentList.size() < 100)
                 continue;
-            CatnipServices.NETWORK.sendToClient(player, new LogisticalStockGenericResponsePacket<>(false, pos, type, currentList));
+            Network.sendToClient(player, new LogisticalStockGenericResponsePacket<>(false, pos, type, currentList));
             currentList = null;
         }
 
         if (currentList != null)
-            CatnipServices.NETWORK.sendToClient(player, new LogisticalStockGenericResponsePacket<>(true, pos, type, currentList));
+            Network.sendToClient(player, new LogisticalStockGenericResponsePacket<>(true, pos, type, currentList));
     }
 }

@@ -13,7 +13,7 @@ public record OrderStockTypeData(int index, boolean isFinal) {
 
     @Override
     public boolean equals(Object obj) {
-        if(obj instanceof OrderStockTypeData(int index1, boolean aFinal)) return index1 == index() && aFinal == isFinal();
+        if(obj instanceof OrderStockTypeData other) return other.index() == index() && other.isFinal() == isFinal();
         return false;
     }
 }

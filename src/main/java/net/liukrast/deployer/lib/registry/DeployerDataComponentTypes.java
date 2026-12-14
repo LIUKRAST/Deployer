@@ -1,5 +1,6 @@
 package net.liukrast.deployer.lib.registry;
 
+import net.liukrast.deployer.lib.component.DataComponentRegister;
 import com.mojang.datafixers.util.Pair;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.DataResult;
@@ -8,14 +9,13 @@ import net.liukrast.deployer.lib.Deployer;
 import net.liukrast.deployer.lib.logistics.OrderStockTypeData;
 import net.liukrast.deployer.lib.logistics.packager.StockInventoryType;
 import net.liukrast.deployer.lib.logistics.stockTicker.GenericOrderContained;
-import net.minecraft.core.component.DataComponentType;
+import net.liukrast.deployer.lib.component.DataComponentType;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.network.RegistryFriendlyByteBuf;
-import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.network.FriendlyByteBuf;
+import net.liukrast.deployer.lib.network.codec.StreamCodec;
 import net.minecraft.resources.ResourceLocation;
-import net.neoforged.bus.api.IEventBus;
-import net.neoforged.neoforge.registries.DeferredHolder;
-import net.neoforged.neoforge.registries.DeferredRegister;
+import net.minecraftforge.eventbus.api.IEventBus;
+import net.minecraftforge.registries.DeferredRegister;
 import org.jetbrains.annotations.NotNull;
 
 import java.util.HashMap;
@@ -24,22 +24,22 @@ import java.util.Map;
 public class DeployerDataComponentTypes {
     private DeployerDataComponentTypes() {}
 
-    private static final DeferredRegister<DataComponentType<?>> REGISTER = DeferredRegister.create(BuiltInRegistries.DATA_COMPONENT_TYPE, Deployer.CONSTANTS.getModId());
+    private static final DataComponentRegister REGISTER = DataComponentRegister.create(Deployer.CONSTANTS.getModId());
 
-    public static final DeferredHolder<DataComponentType<?>, DataComponentType<OrderStockTypeData>> ORDER_STOCK_TYPE_DATA = REGISTER.register("order_stock_type_data", () -> DataComponentType.<OrderStockTypeData>builder()
+    public static final DataComponentType<OrderStockTypeData> ORDER_STOCK_TYPE_DATA = REGISTER.register("order_stock_type_data", () -> DataComponentType.<OrderStockTypeData>builder()
             .persistent(OrderStockTypeData.CODEC)
             .build());
 
-    public static final DeferredHolder<DataComponentType<?>, DataComponentType<Map<StockInventoryType<?,?,?>, GenericOrderContained<?>>>> EXTRA_REQUEST_DATA = REGISTER.register("extra_request_data", () -> DataComponentType.<Map<StockInventoryType<?,?,?>, GenericOrderContained<?>>>builder()
+    public static final DataComponentType<Map<StockInventoryType<?,?,?>, GenericOrderContained<?>>> EXTRA_REQUEST_DATA = REGISTER.register("extra_request_data", () -> DataComponentType.<Map<StockInventoryType<?,?,?>, GenericOrderContained<?>>>builder()
             .persistent(new Codec<>() {
                 @Override
                 public <T> DataResult<Pair<Map<StockInventoryType<?, ?, ?>, GenericOrderContained<?>>, T>> decode(DynamicOps<T> ops, T input) {
                     Map<StockInventoryType<?,?,?>, GenericOrderContained<?>> map = new HashMap<>();
-                    ops.getMap(input).getOrThrow().entries().forEach(pair -> {
-                        var id = ResourceLocation.CODEC.decode(ops, pair.getFirst()).getOrThrow().getFirst();
+                    ops.getMap(input).getOrThrow(false, error -> {}).entries().forEach(pair -> {
+                        var id = ResourceLocation.CODEC.decode(ops, pair.getFirst()).getOrThrow(false, error -> {}).getFirst();
                         var type = DeployerRegistries.STOCK_INVENTORY.get(id);
                         if(type == null) return;
-                        var e = type.valueHandler().orderContainedCodec().decode(ops, pair.getSecond()).getOrThrow().getFirst();
+                        var e = type.valueHandler().orderContainedCodec().decode(ops, pair.getSecond()).getOrThrow(false, error -> {}).getFirst();
                         map.put(type, e);
                     });
                     return DataResult.success(Pair.of(map, ops.empty()));
@@ -52,7 +52,7 @@ public class DeployerDataComponentTypes {
                     input.forEach((key, value) -> {
                         var id = DeployerRegistries.STOCK_INVENTORY.getKey(key);
                         if(id == null) return;
-                        T k = ResourceLocation.CODEC.encode(id, ops, prefix).getOrThrow();
+                        T k = ResourceLocation.CODEC.encode(id, ops, prefix).getOrThrow(false, error -> {});
                         T v = encodeS((StockInventoryType<?, Object, ?>) key, (GenericOrderContained<Object>)value, ops, prefix);
                         map.put(k, v);
                     });
@@ -60,12 +60,12 @@ public class DeployerDataComponentTypes {
                 }
 
                 private <V, T> T encodeS(StockInventoryType<?, V, ?> type, GenericOrderContained<V> order, DynamicOps<T> ops, T prefix) {
-                    return type.valueHandler().orderContainedCodec().encode(order, ops, prefix).getOrThrow();
+                    return type.valueHandler().orderContainedCodec().encode(order, ops, prefix).getOrThrow(false, error -> {});
                 }
             })
             .networkSynchronized(new StreamCodec<>() {
                 @Override
-                public @NotNull Map<StockInventoryType<?, ?, ?>, GenericOrderContained<?>> decode(@NotNull RegistryFriendlyByteBuf buf) {
+                public @NotNull Map<StockInventoryType<?, ?, ?>, GenericOrderContained<?>> decode(@NotNull FriendlyByteBuf buf) {
                     int size = buf.readVarInt();
                     Map<StockInventoryType<?, ?, ?>, GenericOrderContained<?>> map = new HashMap<>();
                     for (int i = 0; i < size; i++) {
@@ -80,7 +80,7 @@ public class DeployerDataComponentTypes {
 
                 @SuppressWarnings("unchecked")
                 @Override
-                public void encode(@NotNull RegistryFriendlyByteBuf buf, @NotNull Map<StockInventoryType<?, ?, ?>, GenericOrderContained<?>> val) {
+                public void encode(@NotNull FriendlyByteBuf buf, @NotNull Map<StockInventoryType<?, ?, ?>, GenericOrderContained<?>> val) {
                     buf.writeVarInt(val.size());
                     val.forEach((key, val1) -> {
                         ResourceLocation id = DeployerRegistries.STOCK_INVENTORY.getKey(key);
@@ -90,7 +90,7 @@ public class DeployerDataComponentTypes {
                     });
                 }
 
-                private <V> void encodeS(StockInventoryType<?, V, ?> type, GenericOrderContained<V> entry, RegistryFriendlyByteBuf buf) {
+                private <V> void encodeS(StockInventoryType<?, V, ?> type, GenericOrderContained<V> entry, FriendlyByteBuf buf) {
                     type.valueHandler().orderContainedStreamCodec().encode(buf, entry);
                 }
             })

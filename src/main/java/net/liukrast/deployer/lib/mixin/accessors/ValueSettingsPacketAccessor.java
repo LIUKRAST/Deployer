@@ -7,7 +7,7 @@ import net.minecraft.world.phys.BlockHitResult;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.gen.Accessor;
 
-@Mixin(ValueSettingsPacket.class)
+@Mixin(value = ValueSettingsPacket.class, remap = false)
 public interface ValueSettingsPacketAccessor {
     @Accessor("interactHand")
     InteractionHand getInteractHand();

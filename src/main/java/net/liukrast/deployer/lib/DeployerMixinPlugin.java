@@ -1,7 +1,7 @@
 package net.liukrast.deployer.lib;
 
 import net.liukrast.compat.DefaultMixinPlugin;
-import net.neoforged.fml.loading.LoadingModList;
+import net.minecraftforge.fml.loading.LoadingModList;
 
 public class DeployerMixinPlugin extends DefaultMixinPlugin {
     private static final String WITHOUT_FL = "net.liukrast.deployer.lib.mixin.withoutfl.";

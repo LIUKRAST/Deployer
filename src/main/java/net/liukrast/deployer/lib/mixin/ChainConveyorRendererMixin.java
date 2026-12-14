@@ -17,7 +17,7 @@ import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
 
-@Mixin(ChainConveyorRenderer.class)
+@Mixin(value = ChainConveyorRenderer.class, remap = false)
 public class ChainConveyorRendererMixin {
     @Definition(id = "SuperByteBuffer", type = SuperByteBuffer.class)
     @Expression("new SuperByteBuffer[]{?,?}")

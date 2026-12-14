@@ -1,7 +1,7 @@
 package net.liukrast.deployer.lib.logistics.packager;
 
 import net.minecraft.world.item.ItemStack;
-import net.neoforged.neoforge.items.ItemStackHandler;
+import net.minecraftforge.items.ItemStackHandler;
 
 /**
  * A simple interface that can be applied on {@link com.simibubi.create.content.logistics.box.PackageItem}.

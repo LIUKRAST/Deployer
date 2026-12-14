@@ -12,7 +12,7 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
 
-@Mixin(PackagerRenderer.class)
+@Mixin(value = PackagerRenderer.class, remap = false)
 public abstract class PackagerRendererMixin {
     @Shadow
     public static boolean isHatchOpen(PackagerBlockEntity be) {

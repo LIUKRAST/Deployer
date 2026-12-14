@@ -6,7 +6,7 @@ import org.spongepowered.asm.mixin.gen.Accessor;
 
 import java.util.Random;
 
-@Mixin(LogisticsManager.class)
+@Mixin(value = LogisticsManager.class, remap = false)
 public interface LogisticsManagerAccessor {
     @Accessor("r")
     static Random getR() {

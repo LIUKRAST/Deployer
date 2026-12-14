@@ -4,10 +4,10 @@ import com.simibubi.create.content.logistics.stockTicker.StockKeeperRequestScree
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.gen.Accessor;
 
-@Mixin(StockKeeperRequestScreen.class)
+@Mixin(value = StockKeeperRequestScreen.class, remap = false)
 public interface StockKeeperRequestScreenAccessor {
 
-    @Mixin(StockKeeperRequestScreen.CategoryEntry.class)
+    @Mixin(value = StockKeeperRequestScreen.CategoryEntry.class, remap = false)
     interface CategoryEntryAccessor {
         @Accessor("y")
         void deployer$setY(int value);

@@ -29,7 +29,6 @@ import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.NbtOps;
 import net.minecraft.network.chat.Component;
@@ -41,8 +40,8 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.api.distmarker.OnlyIn;
+import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.api.distmarker.OnlyIn;
 
 import java.util.*;
 import java.util.function.Function;
@@ -138,8 +137,8 @@ public abstract class StockPanelBehaviour<K, V> extends OrderingPanelBehaviour i
     }
 
     @Override
-    public void easyWrite(CompoundTag nbt, HolderLookup.Provider registries, boolean clientPacket) {
-        super.easyWrite(nbt, registries, clientPacket);
+    public void easyWrite(CompoundTag nbt, boolean clientPacket) {
+        super.easyWrite(nbt, clientPacket);
 
         stockInventoryType.valueHandler().codec().encodeStart(NbtOps.INSTANCE, filter)
                 .result()
@@ -151,8 +150,8 @@ public abstract class StockPanelBehaviour<K, V> extends OrderingPanelBehaviour i
     }
 
     @Override
-    public void easyWriteSafe(CompoundTag nbt, HolderLookup.Provider registries) {
-        super.easyWriteSafe(nbt, registries);
+    public void easyWriteSafe(CompoundTag nbt) {
+        super.easyWriteSafe(nbt);
 
         stockInventoryType.valueHandler().codec().encodeStart(NbtOps.INSTANCE, filter)
                 .result()
@@ -164,8 +163,8 @@ public abstract class StockPanelBehaviour<K, V> extends OrderingPanelBehaviour i
     }
 
     @Override
-    public void easyRead(CompoundTag nbt, HolderLookup.Provider registries, boolean clientPacket) {
-        super.easyRead(nbt, registries, clientPacket);
+    public void easyRead(CompoundTag nbt, boolean clientPacket) {
+        super.easyRead(nbt, clientPacket);
         if (nbt.contains("Stack")) {
             stockInventoryType.valueHandler().codec().parse(NbtOps.INSTANCE, nbt.get("Stack"))
                     .result()

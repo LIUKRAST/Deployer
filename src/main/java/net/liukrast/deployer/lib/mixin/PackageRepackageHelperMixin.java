@@ -16,7 +16,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 import java.util.List;
 
-@Mixin(PackageRepackageHelper.class)
+@Mixin(value = PackageRepackageHelper.class, remap = false)
 public class PackageRepackageHelperMixin {
     @Inject(method = "repack", at = @At(value = "INVOKE", target = "Lcom/simibubi/create/content/logistics/box/PackageItem;getAddress(Lnet/minecraft/world/item/ItemStack;)Ljava/lang/String;"))
     private void repack(
@@ -26,7 +26,7 @@ public class PackageRepackageHelperMixin {
             @Share("stock_data") LocalRef<OrderStockTypeData> extraData,
             @Local(name = "box") ItemStack box
     ) {
-        var order = box.getOrDefault(DeployerDataComponentTypes.ORDER_STOCK_TYPE_DATA, OrderStockTypeData.EMPTY);
+        var order = DeployerDataComponentTypes.ORDER_STOCK_TYPE_DATA.getOrDefault(box, OrderStockTypeData.EMPTY);
         extraData.set(order);
     }
 
@@ -38,6 +38,6 @@ public class PackageRepackageHelperMixin {
             @Share("stock_data") LocalRef<OrderStockTypeData> extraData,
             @Local(name = "box") BigItemStack box
     ) {
-        if(extraData.get() != null) box.stack.set(DeployerDataComponentTypes.ORDER_STOCK_TYPE_DATA, extraData.get());
+        if(extraData.get() != null) DeployerDataComponentTypes.ORDER_STOCK_TYPE_DATA.set(box.stack, extraData.get());
     }
 }

@@ -1,16 +1,17 @@
 package net.liukrast.deployer.lib.registry;
 
+import net.minecraftforge.registries.ForgeRegistries;
 import com.simibubi.create.content.logistics.box.PackageItem;
 import com.simibubi.create.content.logistics.box.PackageStyles;
 import net.liukrast.deployer.lib.Deployer;
 import net.minecraft.world.item.Item;
-import net.neoforged.bus.api.IEventBus;
-import net.neoforged.neoforge.registries.DeferredRegister;
+import net.minecraftforge.eventbus.api.IEventBus;
+import net.minecraftforge.registries.DeferredRegister;
 
 public class DeployerItems {
     private DeployerItems() {}
 
-    private static final DeferredRegister.Items REGISTER = DeferredRegister.createItems(Deployer.CONSTANTS.getModId());
+    private static final DeferredRegister<Item> REGISTER = DeferredRegister.create(ForgeRegistries.ITEMS, Deployer.CONSTANTS.getModId());
 
     static {
         for(PackageStyles.PackageStyle style : DeployerPackages.STYLES) {

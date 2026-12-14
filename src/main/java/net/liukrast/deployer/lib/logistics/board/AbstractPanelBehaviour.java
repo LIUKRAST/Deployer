@@ -9,8 +9,7 @@ import com.simibubi.create.foundation.blockEntity.behaviour.ValueBoxTransform;
 import com.simibubi.create.foundation.blockEntity.behaviour.ValueSettingsBoard;
 import com.simibubi.create.foundation.utility.CreateLang;
 import dev.engine_room.flywheel.lib.model.baked.PartialModel;
-import net.createmod.catnip.codecs.CatnipCodecUtils;
-import net.createmod.catnip.codecs.CatnipCodecs;
+import net.createmod.catnip.nbt.NBTHelper;
 import net.createmod.catnip.gui.ScreenOpener;
 import net.createmod.catnip.platform.CatnipServices;
 import net.liukrast.deployer.lib.DeployerConfig;
@@ -25,7 +24,6 @@ import net.liukrast.deployer.lib.registry.DeployerRegistries;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
@@ -40,10 +38,10 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.storage.loot.LootParams;
 import net.minecraft.world.phys.BlockHitResult;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.api.distmarker.OnlyIn;
-import net.neoforged.neoforge.common.Tags;
-import net.neoforged.neoforge.common.util.TriPredicate;
+import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.api.distmarker.OnlyIn;
+import com.simibubi.create.AllTags;
+import net.minecraftforge.common.util.TriPredicate;
 import org.jetbrains.annotations.ApiStatus;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
@@ -278,7 +276,7 @@ public abstract class AbstractPanelBehaviour extends FactoryPanelBehaviour imple
 
     private static <T> boolean addValue(List<ConnectionValue<T>> out, FactoryPanelConnection position, PanelValue<T> value) {
         if(value instanceof PanelValue.Abort) return false;
-        if(value instanceof PanelValue.Present<T>(T present)) out.add(new ConnectionValue<>(position, present));
+        if(value instanceof PanelValue.Present<T> present) out.add(new ConnectionValue<>(position, present.value()));
         return true;
     }
 
@@ -349,29 +347,26 @@ public abstract class AbstractPanelBehaviour extends FactoryPanelBehaviour imple
      * specific NBT tag reserved for this behavior.
      *
      * @param nbt          the behavior's dedicated {@link CompoundTag}
-     * @param registries   the provider for registry-based data (e.g., block entities)
      * @param clientPacket true if this data is being sent to the client (S2C)
      */
-    public void easyWrite(CompoundTag nbt, HolderLookup.Provider registries, boolean clientPacket) {}
+    public void easyWrite(CompoundTag nbt, boolean clientPacket) {}
 
     /**
      * Simplified safe NBT writing operation. Use this to save custom data into the
      * specific NBT tag reserved for this behavior.
      *
      * @param nbt        the behavior's dedicated {@link CompoundTag}
-     * @param registries the provider for registry-based data
      */
-    public void easyWriteSafe(CompoundTag nbt, HolderLookup.Provider registries) {}
+    public void easyWriteSafe(CompoundTag nbt) {}
 
     /**
      * Simplified NBT reading operation. Use this to restore custom data from the
      * specific NBT tag reserved for this behavior.
      *
      * @param nbt          the behavior's dedicated {@link CompoundTag}
-     * @param registries   the provider for registry-based data
      * @param clientPacket true if this data is being received on the client (S2C)
      */
-    public void easyRead(CompoundTag nbt, HolderLookup.Provider registries, boolean clientPacket) {}
+    public void easyRead(CompoundTag nbt, boolean clientPacket) {}
 
     /**
      * Checks if a general connection can be established between this panel and another.
@@ -465,7 +460,7 @@ public abstract class AbstractPanelBehaviour extends FactoryPanelBehaviour imple
             queue.enqueue(getPanelPosition());
             return;
         }
-        if(cycled >= DeployerConfig.Server.FACTORY_PANEL_MAX_CYCLES_PER_TICK.getAsInt()) {
+        if(cycled >= DeployerConfig.Server.FACTORY_PANEL_MAX_CYCLES_PER_TICK.get()) {
             // Loops of panels keep running one tick later instead of stopping until the next lazy tick
             if(queue != null) queue.defer(getPanelPosition());
             return;
@@ -664,13 +659,13 @@ public abstract class AbstractPanelBehaviour extends FactoryPanelBehaviour imple
      */
     @ApiStatus.Internal
     @Override
-    public final void read(CompoundTag nbt, HolderLookup.Provider registries, boolean clientPacket) {
-        super.read(nbt, registries, clientPacket);
+    public final void read(CompoundTag nbt, boolean clientPacket) {
+        super.read(nbt, clientPacket);
 
         String slotKey = CreateLang.asId(slot.name());
         active = nbt.contains(slotKey);
         if (active)
-            easyRead(nbt.getCompound(slotKey), registries, clientPacket);
+            easyRead(nbt.getCompound(slotKey), clientPacket);
     }
 
     /**
@@ -678,14 +673,14 @@ public abstract class AbstractPanelBehaviour extends FactoryPanelBehaviour imple
      */
     @ApiStatus.Internal
     @Override
-    public final void writeSafe(CompoundTag nbt, HolderLookup.Provider registries) {
+    public final void writeSafe(CompoundTag nbt) {
         writeCustomPanelData(nbt);
 
         if (!active)
             return;
 
         CompoundTag panelTag = new CompoundTag();
-        easyWriteSafe(panelTag, registries);
+        easyWriteSafe(panelTag);
         nbt.put(CreateLang.asId(slot.name()), panelTag);
     }
 
@@ -700,7 +695,7 @@ public abstract class AbstractPanelBehaviour extends FactoryPanelBehaviour imple
      */
     @ApiStatus.Internal
     @Override
-    public final void write(CompoundTag nbt, HolderLookup.Provider registries, boolean clientPacket) {
+    public final void write(CompoundTag nbt, boolean clientPacket) {
         writeCustomPanelData(nbt);
 
         if (!active)
@@ -710,11 +705,11 @@ public abstract class AbstractPanelBehaviour extends FactoryPanelBehaviour imple
         panelTag.putBoolean("Satisfied", satisfied);
         panelTag.putBoolean("PromisedSatisfied", promisedSatisfied);
         panelTag.putBoolean("RedstonePowered", redstonePowered);
-        panelTag.put("Targeting", CatnipCodecUtils.encode(CatnipCodecs.set(FactoryPanelPosition.CODEC), targeting).orElseThrow());
-        panelTag.put("TargetedBy", CatnipCodecUtils.encode(Codec.list(FactoryPanelConnection.CODEC), new ArrayList<>(targetedBy.values())).orElseThrow());
-        panelTag.put("TargetedByLinks", CatnipCodecUtils.encode(Codec.list(FactoryPanelConnection.CODEC), new ArrayList<>(targetedByLinks.values())).orElseThrow());
-        panelTag.put("TargetedByExtra", CatnipCodecUtils.encode(Codec.list(FactoryPanelConnection.CODEC), new ArrayList<>(getTargetedByExtra().values())).orElseThrow());
-        easyWrite(panelTag, registries, clientPacket);
+        panelTag.put("Targeting", NBTHelper.writeCompoundList(targeting, FactoryPanelPosition::write));
+        panelTag.put("TargetedBy", NBTHelper.writeCompoundList(targetedBy.values(), FactoryPanelConnection::write));
+        panelTag.put("TargetedByLinks", NBTHelper.writeCompoundList(targetedByLinks.values(), FactoryPanelConnection::write));
+        panelTag.put("TargetedByExtra", NBTHelper.writeCompoundList(getTargetedByExtra().values(), FactoryPanelConnection::write));
+        easyWrite(panelTag, clientPacket);
         nbt.put(CreateLang.asId(slot.name()), panelTag);
     }
 
@@ -783,7 +778,7 @@ public abstract class AbstractPanelBehaviour extends FactoryPanelBehaviour imple
     @ApiStatus.Internal
     public static boolean cycleArrowBending(FactoryPanelBehaviour panel, Player player, InteractionHand hand) {
         Map<BlockPos, FactoryPanelConnection> extra = ((FPBExtension) panel).deployer$getExtra();
-        if (panel.targeting.size() + panel.targetedByLinks.size() + extra.size() == 0 || !player.getItemInHand(hand).is(Tags.Items.TOOLS_WRENCH))
+        if (panel.targeting.size() + panel.targetedByLinks.size() + extra.size() == 0 || !AllTags.AllItemTags.WRENCH.matches(player.getItemInHand(hand)))
             return false;
         boolean isClientSide = player.level().isClientSide;
         int sharedMode = -1;

@@ -7,14 +7,14 @@ import com.simibubi.create.content.logistics.box.PackageItem;
 import net.liukrast.deployer.lib.logistics.packager.GenericPackageItem;
 import net.liukrast.deployer.lib.logistics.packager.PackageProvidesCustomContent;
 import net.minecraft.world.item.ItemStack;
-import net.neoforged.neoforge.items.ItemStackHandler;
+import net.minecraftforge.items.ItemStackHandler;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 
 import java.util.List;
 
 // Priority above 1000: applied after Create Factory Logistics, which overwrites some of these methods
-@Mixin(value = PackageItem.class, priority = 1100)
+@Mixin(value = PackageItem.class, priority = 1100, remap = false)
 public class PackageItemMixin {
     @SuppressWarnings("WrapWithConditionTargetsNonVoid")
     @WrapWithCondition(method = "<init>", at = @At(value = "INVOKE", target = "Ljava/util/List;add(Ljava/lang/Object;)Z"))
@@ -26,9 +26,9 @@ public class PackageItemMixin {
     private static int getOrderId(int original, @Local(argsOnly = true, name = "arg0") ItemStack box) {
         if(!(box.getItem() instanceof GenericPackageItem generic)) return original;
         var data = generic.getType().packageHandler().packageOrderData();
-        if(!box.has(data)) return -1;
+        if(!data.has(box)) return -1;
         //noinspection DataFlowIssue
-        return box.get(data).orderId();
+        return data.get(box).orderId();
     }
 
     @ModifyReturnValue(method = "getContents", at = @At("RETURN"))

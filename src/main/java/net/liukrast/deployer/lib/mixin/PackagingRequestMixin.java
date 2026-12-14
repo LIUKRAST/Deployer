@@ -5,7 +5,7 @@ import net.liukrast.deployer.lib.mixinExtensions.PRExtension;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
 
-@Mixin(PackagingRequest.class)
+@Mixin(value = PackagingRequest.class, remap = false)
 public class PackagingRequestMixin implements PRExtension {
     @Unique
     private boolean deployer$flag = false;

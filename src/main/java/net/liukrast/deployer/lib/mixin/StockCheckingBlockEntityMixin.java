@@ -20,7 +20,7 @@ import org.spongepowered.asm.mixin.Shadow;
 
 import java.util.Map;
 
-@Mixin(StockCheckingBlockEntity.class)
+@Mixin(value = StockCheckingBlockEntity.class, remap = false)
 public abstract class StockCheckingBlockEntityMixin extends SmartBlockEntity implements SCBEExtension {
 
     @Shadow public LogisticallyLinkedBehaviour behaviour;

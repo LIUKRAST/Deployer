@@ -9,7 +9,7 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.gen.Accessor;
 import org.spongepowered.asm.mixin.gen.Invoker;
 
-@Mixin(PackagerBlockEntity.class)
+@Mixin(value = PackagerBlockEntity.class, remap = false)
 public interface PackagerBlockEntityAccessor {
     @Accessor("invVersionTracker")
     VersionedInventoryTrackerBehaviour getInvVersionTracker();

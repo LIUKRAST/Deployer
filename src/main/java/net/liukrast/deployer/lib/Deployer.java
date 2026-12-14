@@ -1,18 +1,20 @@
 package net.liukrast.deployer.lib;
 
-import net.liukrast.deployer.lib.compat.sable.SableCompat;
 import net.liukrast.deployer.lib.helper.Constants;
 import net.liukrast.deployer.lib.logistics.board.PanelUpdateQueue;
 import net.liukrast.deployer.lib.registry.*;
-import net.neoforged.bus.api.IEventBus;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.ModContainer;
-import net.neoforged.fml.ModList;
-import net.neoforged.fml.common.Mod;
-import net.neoforged.fml.config.ModConfig;
-import net.neoforged.neoforge.common.NeoForge;
-import net.neoforged.neoforge.event.level.LevelEvent;
-import net.neoforged.neoforge.registries.NewRegistryEvent;
+import net.minecraftforge.eventbus.api.IEventBus;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.fml.DistExecutor;
+import net.minecraftforge.fml.ModLoadingContext;
+import net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext;
+import net.minecraftforge.fml.ModList;
+import net.minecraftforge.fml.common.Mod;
+import net.minecraftforge.fml.config.ModConfig;
+import net.minecraftforge.common.MinecraftForge;
+import net.minecraftforge.event.level.LevelEvent;
+import net.minecraftforge.registries.NewRegistryEvent;
 
 @Mod("deployer")
 public class Deployer {
@@ -21,31 +23,32 @@ public class Deployer {
 
     public static final Constants CONSTANTS = Constants.of("deployer");
 
-    public Deployer(IEventBus bus, ModContainer container) {
+    public Deployer() {
+        IEventBus bus = FMLJavaModLoadingContext.get().getModEventBus();
         bus.register(this);
-        NeoForge.EVENT_BUS.addListener(this::loadLevel);
-        NeoForge.EVENT_BUS.addListener(PanelUpdateQueue::levelTickPost);
-        NeoForge.EVENT_BUS.addListener(PanelUpdateQueue::levelUnload);
-        NeoForge.EVENT_BUS.addListener(PanelUpdateQueue::neighborNotify);
-        NeoForge.EVENT_BUS.addListener(PanelUpdateQueue::vanillaGameEvent);
+        MinecraftForge.EVENT_BUS.addListener(this::loadLevel);
+        MinecraftForge.EVENT_BUS.addListener(PanelUpdateQueue::levelTickPost);
+        MinecraftForge.EVENT_BUS.addListener(PanelUpdateQueue::levelUnload);
+        MinecraftForge.EVENT_BUS.addListener(PanelUpdateQueue::neighborNotify);
+        MinecraftForge.EVENT_BUS.addListener(PanelUpdateQueue::vanillaGameEvent);
         DeployerPanelConnections.register(bus);
         DeployerDataComponentTypes.register(bus);
         DeployerItems.register(bus);
         DeployerPartialModels.init();
         DeployerPackets.register();
-        container.registerConfig(ModConfig.Type.SERVER, DeployerConfig.Server.SPEC);
+        ModLoadingContext.get().registerConfig(ModConfig.Type.SERVER, DeployerConfig.Server.SPEC);
+        DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> DeployerClient.init(bus));
 
         if(ModList.get().isLoaded("psic_compat")) PSIC_INSTALLED = true;
-        if(ModList.get().isLoaded("sable")) SableCompat.SABLE_INSTALLED = true;
     }
 
     /* MOD BUS EVENTS */
     @SubscribeEvent
-    private void newRegistry(NewRegistryEvent event) {
+    public void newRegistry(NewRegistryEvent event) {
         DeployerRegistries.init(event);
     }
 
-    /* NEO EVENTS */
+    /* FORGE EVENTS */
     private void loadLevel(LevelEvent.Load event) {
         DeployerExtraPanelConnections.register();
     }

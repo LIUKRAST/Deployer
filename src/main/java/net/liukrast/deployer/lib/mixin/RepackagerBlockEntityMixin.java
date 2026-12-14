@@ -20,7 +20,7 @@ import net.liukrast.deployer.lib.mixinExtensions.RBEExtension;
 import net.liukrast.deployer.lib.registry.DeployerDataComponentTypes;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.item.ItemStack;
-import net.neoforged.neoforge.items.IItemHandler;
+import net.minecraftforge.items.IItemHandler;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
@@ -29,7 +29,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 import java.util.List;
 
-@Mixin(RepackagerBlockEntity.class)
+@Mixin(value = RepackagerBlockEntity.class, remap = false)
 public class RepackagerBlockEntityMixin implements RBEExtension {
 
     @Unique
@@ -131,7 +131,7 @@ public class RepackagerBlockEntityMixin implements RBEExtension {
             @Local(name = "extracted") ItemStack extracted,
             @Share("typeIndex") LocalIntRef typeIndex
     ) {
-        typeIndex.set(extracted.getOrDefault(DeployerDataComponentTypes.ORDER_STOCK_TYPE_DATA, OrderStockTypeData.EMPTY).index());
+        typeIndex.set(DeployerDataComponentTypes.ORDER_STOCK_TYPE_DATA.getOrDefault(extracted, OrderStockTypeData.EMPTY).index());
     }
 
 
@@ -145,7 +145,7 @@ public class RepackagerBlockEntityMixin implements RBEExtension {
             @Local(name = "extracted") ItemStack extracted,
             @Share("typeIndex") LocalIntRef typeIndex
     ) {
-        int index = extracted.getOrDefault(DeployerDataComponentTypes.ORDER_STOCK_TYPE_DATA, OrderStockTypeData.EMPTY).index();
+        int index = DeployerDataComponentTypes.ORDER_STOCK_TYPE_DATA.getOrDefault(extracted, OrderStockTypeData.EMPTY).index();
         return index != typeIndex.get() || original;
     }
 

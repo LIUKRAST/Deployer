@@ -1,11 +1,13 @@
 {
   "required": true,
+  "minVersion": "0.8",
   "mixinextras": {
 	"minVersion": "0.5.0"
   },
   "plugin": "net.liukrast.deployer.lib.DeployerMixinPlugin",
   "package": "net.liukrast.deployer.lib.mixin",
-  "compatibilityLevel": "JAVA_21",
+  "refmap": "deployer.refmap.json",
+  "compatibilityLevel": "JAVA_17",
   "mixins": [
     "ChainConveyorBlockEntityMixin",
     "ChainConveyorRendererMixin",
@@ -22,8 +24,6 @@
     "FactoryPanelRendererMixin",
     "FactoryPanelSupportBehaviourMixin",
     "FilteringRendererMixin",
-    "FlowSource$FluidHandlerMixin",
-    "FluidPropagatorMixin",
     "FrogportBlockEntityMixin",
     "GoggleOverlayRendererMixin",
     "LogisticallyLinkedBehaviourMixin",
@@ -41,7 +41,6 @@
     "PackagerRendererMixin",
     "PackageVisualMixin",
     "PackagingRequestMixin",
-    "PumpBlockEntityMixin",
     "RedstoneRequesterBlockEntityMixin",
     "RedstoneRequesterBlockMixin",
     "RepackagerBlockEntityMixin",
@@ -54,7 +53,6 @@
     "accessors.FactoryPanelBehaviourAccessor",
     "accessors.FactoryPanelSupportAccessor",
     "accessors.FilteringBehaviourAccessor",
-    "accessors.FlowSourceAccessor",
     "accessors.FluidMeshAccessor",
     "accessors.FluidMeshAccessor$FluidStreamAccessor",
     "accessors.KineticBlockEntityAccessor",
@@ -68,11 +66,10 @@
     "compat.jei.GhostIngredientHandlerMixin"
   ],
   "client": [
+    "AbstractClientPlayerMixin",
     "AbstractContainerScreenMixin",
     "BitmapProvider$DefinitionMixin",
-    "CapeLayerMixin",
     "EditBoxMixin",
-    "ElytraLayerMixin",
     "FactoryPanelScreenMixin",
     "PackageRendererMixin",
     "RedstoneRequesterScreenMixin",

@@ -87,6 +87,6 @@ public class KeeperTabScreen extends Screen implements TabData {
     }
 
     @Override
-    public void renderBackground(@NotNull GuiGraphics guiGraphics, int mouseX, int mouseY, float partialTick) {}
+    public void renderBackground(@NotNull GuiGraphics guiGraphics) {}
 
 }

@@ -1,7 +1,7 @@
 package net.liukrast.deployer.lib.helper.datagen;
 
 import net.minecraft.data.PackOutput;
-import net.neoforged.neoforge.common.data.LanguageProvider;
+import net.minecraftforge.common.data.LanguageProvider;
 
 public abstract class DeployerLanguageProviderImpl extends LanguageProvider implements DeployerLanguageProvider {
     private final String modid;

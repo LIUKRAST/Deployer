@@ -150,7 +150,7 @@ public class PonderSceneHelpers {
         for(int i = 0; i < length; i++) {
             final int index = i;
             builder.world().modifyBlockEntityNBT(builder.getScene().getSceneBuildingUtil().select().position(start.relative(direction, index)), NixieTubeBlockEntity.class, nbt -> {
-                String asRaw = Component.Serializer.toJson(text, builder.world().getHolderLookupProvider());
+                String asRaw = Component.Serializer.toJson(text);
                 nbt.putString("RawCustomText", asRaw);
                 nbt.putString("CustomText", asRaw);
                 nbt.putInt("CustomTextIndex", index);

@@ -1,5 +1,6 @@
 package net.liukrast.deployer.lib.mixin.withoutfl;
 
+import net.liukrast.deployer.lib.network.Network;
 import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
@@ -30,7 +31,7 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.ModifyArg;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-@Mixin(RedstoneRequesterBlockEntity.class)
+@Mixin(value = RedstoneRequesterBlockEntity.class, remap = false)
 public abstract class RedstoneRequesterTriggerMixin extends StockCheckingBlockEntity {
     @Shadow public boolean allowPartialRequests;
 
@@ -66,7 +67,7 @@ public abstract class RedstoneRequesterTriggerMixin extends StockCheckingBlockEn
                 continue;
             }
             if(!allowPartialRequests && level instanceof ServerLevel serverLevel) {
-                CatnipServices.NETWORK.sendToClientsAround(serverLevel, worldPosition, 32,
+                Network.sendToClientsAround(serverLevel, worldPosition, 32,
                         new RedstoneRequesterEffectPacket(worldPosition, false));
                 ci.cancel();
                 return false;

@@ -14,7 +14,7 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
 
-@Mixin(PackagerItemHandler.class)
+@Mixin(value = PackagerItemHandler.class, remap = false)
 public class PackagerItemHandlerMixin {
     @Shadow
     private PackagerBlockEntity blockEntity;

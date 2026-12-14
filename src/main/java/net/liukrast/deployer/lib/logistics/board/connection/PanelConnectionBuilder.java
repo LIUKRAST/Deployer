@@ -1,6 +1,6 @@
 package net.liukrast.deployer.lib.logistics.board.connection;
 
-import net.neoforged.neoforge.registries.DeferredHolder;
+import net.minecraftforge.registries.RegistryObject;
 import org.jetbrains.annotations.NotNull;
 
 import java.util.Map;
@@ -26,7 +26,7 @@ public class PanelConnectionBuilder {
      * @param <T> the type of value handled by the connection
      * @return this builder for chaining
      */
-    public <T> PanelConnectionBuilder registerInput(@NotNull DeferredHolder<PanelConnection<?>, PanelConnection<T>> panelConnection) {
+    public <T> PanelConnectionBuilder registerInput(@NotNull RegistryObject<PanelConnection<T>> panelConnection) {
         return registerInput(panelConnection.get());
     }
 
@@ -50,7 +50,7 @@ public class PanelConnectionBuilder {
      * @param <T> the type of value handled by the connection
      * @return this builder for chaining
      */
-    public <T> PanelConnectionBuilder registerOutput(@NotNull DeferredHolder<PanelConnection<?>, PanelConnection<T>> panelConnection, @NotNull Supplier<T> getter) {
+    public <T> PanelConnectionBuilder registerOutput(@NotNull RegistryObject<PanelConnection<T>> panelConnection, @NotNull Supplier<T> getter) {
         return registerOutput(panelConnection.get(), getter);
     }
 
@@ -75,7 +75,7 @@ public class PanelConnectionBuilder {
      * @param <T> the type of value handled by the connection
      * @return this builder for chaining
      */
-    public <T> PanelConnectionBuilder registerBoth(@NotNull DeferredHolder<PanelConnection<?>, PanelConnection<T>> panelConnection, @NotNull Supplier<T> getter) {
+    public <T> PanelConnectionBuilder registerBoth(@NotNull RegistryObject<PanelConnection<T>> panelConnection, @NotNull Supplier<T> getter) {
         return registerInput(panelConnection).registerOutput(panelConnection, getter);
     }
 

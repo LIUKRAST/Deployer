@@ -4,7 +4,7 @@ import com.simibubi.create.content.logistics.factoryBoard.FactoryPanelBehaviour;
 import com.simibubi.create.content.logistics.factoryBoard.FactoryPanelConnection;
 import net.liukrast.deployer.lib.logistics.board.AbstractPanelBehaviour;
 import net.liukrast.deployer.lib.mixinExtensions.FPCExtension;
-import net.neoforged.neoforge.registries.DeferredHolder;
+import net.minecraftforge.registries.RegistryObject;
 import org.jetbrains.annotations.ApiStatus;
 import org.jetbrains.annotations.Nullable;
 
@@ -48,7 +48,7 @@ public interface ProvidesConnection {
      * */
     Set<PanelConnection<?>> getOutputConnections();
 
-    default <T> Optional<T> getConnectionValue(DeferredHolder<PanelConnection<?>, PanelConnection<T>> connection) {
+    default <T> Optional<T> getConnectionValue(RegistryObject<PanelConnection<T>> connection) {
         return getConnectionValue(connection.get());
     }
 

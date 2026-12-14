@@ -3,8 +3,8 @@ package net.liukrast.deployer.lib.logistics.stockTicker;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import it.unimi.dsi.fastutil.Hash;
-import net.minecraft.network.RegistryFriendlyByteBuf;
-import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.network.FriendlyByteBuf;
+import net.liukrast.deployer.lib.network.codec.StreamCodec;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -39,7 +39,7 @@ public record GenericOrder<V>(List<V> stacks, Hash.Strategy<? super V> strategy)
         ).apply(instance, b -> new GenericOrder<>(b, strategy)));
     }
 
-    public static <V> StreamCodec<RegistryFriendlyByteBuf, GenericOrder<V>> simpleStreamCodec(StreamCodec<? super RegistryFriendlyByteBuf, V> codec, Hash.Strategy<? super V> strategy) {
+    public static <V> StreamCodec<FriendlyByteBuf, GenericOrder<V>> simpleStreamCodec(StreamCodec<? super FriendlyByteBuf, V> codec, Hash.Strategy<? super V> strategy) {
         return StreamCodec.of(
                 (buf, val) -> {
                     buf.writeVarInt(val.stacks.size());

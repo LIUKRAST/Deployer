@@ -1,7 +1,8 @@
 package net.liukrast.deployer.lib.logistics.stockTicker;
 
+import net.liukrast.deployer.lib.network.codec.StreamCodecs;
 import com.simibubi.create.content.logistics.stockTicker.StockTickerBlockEntity;
-import net.createmod.catnip.net.base.ClientboundPacketPayload;
+import net.liukrast.deployer.lib.network.ClientboundPacketPayload;
 import net.liukrast.deployer.lib.logistics.packager.StockInventoryType;
 import net.liukrast.deployer.lib.mixinExtensions.STBEExtension;
 import net.liukrast.deployer.lib.registry.DeployerPackets;
@@ -9,11 +10,11 @@ import net.liukrast.deployer.lib.registry.DeployerRegistries;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.core.BlockPos;
-import net.minecraft.network.RegistryFriendlyByteBuf;
-import net.minecraft.network.codec.ByteBufCodecs;
-import net.minecraft.network.codec.StreamCodec;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.api.distmarker.OnlyIn;
+import net.minecraft.network.FriendlyByteBuf;
+import net.liukrast.deployer.lib.network.codec.ByteBufCodecs;
+import net.liukrast.deployer.lib.network.codec.StreamCodec;
+import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.api.distmarker.OnlyIn;
 import org.jetbrains.annotations.NotNull;
 
 import java.util.ArrayList;
@@ -21,11 +22,11 @@ import java.util.List;
 
 public class LogisticalStockGenericResponsePacket<V> implements ClientboundPacketPayload {
     @SuppressWarnings("unchecked")
-    public static final StreamCodec<RegistryFriendlyByteBuf, LogisticalStockGenericResponsePacket<?>> STREAM_CODEC = new StreamCodec<>() {
+    public static final StreamCodec<FriendlyByteBuf, LogisticalStockGenericResponsePacket<?>> STREAM_CODEC = new StreamCodec<>() {
         @Override
-        public @NotNull LogisticalStockGenericResponsePacket<?> decode(@NotNull RegistryFriendlyByteBuf buf) {
+        public @NotNull LogisticalStockGenericResponsePacket<?> decode(@NotNull FriendlyByteBuf buf) {
             boolean lastPacket = buf.readBoolean();
-            BlockPos pos = BlockPos.STREAM_CODEC.decode(buf);
+            BlockPos pos = StreamCodecs.BLOCK_POS.decode(buf);
             StockInventoryType<?,Object,?> type = (StockInventoryType<?, Object, ?>) DeployerRegistries.STOCK_INVENTORY.get(buf.readResourceLocation());
             assert type != null;
             List<Object> list = new ArrayList<>();
@@ -38,11 +39,11 @@ public class LogisticalStockGenericResponsePacket<V> implements ClientboundPacke
         }
 
         @Override
-        public void encode(@NotNull RegistryFriendlyByteBuf buf, @NotNull LogisticalStockGenericResponsePacket<?> p) {
+        public void encode(@NotNull FriendlyByteBuf buf, @NotNull LogisticalStockGenericResponsePacket<?> p) {
             buf.writeBoolean(p.lastPacket);
             buf.writeBlockPos(p.pos);
             buf.writeResourceLocation(DeployerRegistries.STOCK_INVENTORY.getKey(p.type));
-            ((StreamCodec<RegistryFriendlyByteBuf, Object>)p.type.valueHandler().streamCodec()).apply(ByteBufCodecs.list()).encode(buf, (List<Object>)p.items);
+            ((StreamCodec<FriendlyByteBuf, Object>)p.type.valueHandler().streamCodec()).apply(ByteBufCodecs.list()).encode(buf, (List<Object>)p.items);
         }
     };
 

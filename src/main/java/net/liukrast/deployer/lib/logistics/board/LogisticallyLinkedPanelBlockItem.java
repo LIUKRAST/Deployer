@@ -1,5 +1,6 @@
 package net.liukrast.deployer.lib.logistics.board;
 
+import org.jetbrains.annotations.Nullable;
 import com.simibubi.create.foundation.utility.CreateLang;
 import net.liukrast.deployer.lib.logistics.LogisticallyLinked;
 import net.minecraft.core.BlockPos;
@@ -102,8 +103,8 @@ public class LogisticallyLinkedPanelBlockItem extends PanelBlockItem implements 
     }
 
     @Override
-    public void appendHoverText(@NotNull ItemStack stack, @NotNull TooltipContext context, @NotNull List<Component> tooltipComponents, @NotNull TooltipFlag tooltipFlag) {
-        super.appendHoverText(stack, context, tooltipComponents, tooltipFlag);
+    public void appendHoverText(@NotNull ItemStack stack, @Nullable Level level, @NotNull List<Component> tooltipComponents, @NotNull TooltipFlag tooltipFlag) {
+        super.appendHoverText(stack, level, tooltipComponents, tooltipFlag);
         LogisticallyLinked.appendHoverText(stack, tooltipComponents);
     }
 }

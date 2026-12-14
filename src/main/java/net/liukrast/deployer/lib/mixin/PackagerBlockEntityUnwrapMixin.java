@@ -14,7 +14,7 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 // Priority above 1000: applied after Create Factory Logistics, which overwrites some of these methods
-@Mixin(value = PackagerBlockEntity.class, priority = 1100)
+@Mixin(value = PackagerBlockEntity.class, priority = 1100, remap = false)
 public abstract class PackagerBlockEntityUnwrapMixin extends SmartBlockEntity {
     @Shadow public ItemStack heldBox;
     @Shadow public boolean animationInward;

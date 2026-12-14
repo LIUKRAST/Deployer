@@ -1,5 +1,6 @@
 package net.liukrast.deployer.lib.mixin;
 
+import net.liukrast.deployer.lib.network.Network;
 import com.llamalad7.mixinextras.injector.ModifyReturnValue;
 import com.llamalad7.mixinextras.sugar.Local;
 import com.simibubi.create.AllSoundEvents;
@@ -30,7 +31,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 import java.util.Objects;
 
-@Mixin(FactoryPanelConnectionHandler.class)
+@Mixin(value = FactoryPanelConnectionHandler.class, remap = false)
 public class FactoryPanelConnectionHandlerMixin {
     @Shadow static FactoryPanelPosition connectingFrom;
     @Shadow static AABB connectingFromBox;
@@ -82,7 +83,7 @@ public class FactoryPanelConnectionHandlerMixin {
 
     @ModifyArg(
             method = "panelClicked",
-            at = @At(value = "INVOKE", target = "Lnet/minecraft/world/entity/player/Player;displayClientMessage(Lnet/minecraft/network/chat/Component;Z)V", ordinal = 2)
+            at = @At(value = "INVOKE", target = "Lnet/minecraft/world/entity/player/Player;displayClientMessage(Lnet/minecraft/network/chat/Component;Z)V", ordinal = 2, remap = true)
     )
     private static Component panelClicked(Component original, @Local(ordinal = 0, argsOnly = true) FactoryPanelBehaviour from, @Local(name = "at") FactoryPanelBehaviour to) {
         if(from instanceof AbstractPanelBehaviour || to instanceof AbstractPanelBehaviour) return Component.translatable("deployer.panel.panels_connected").withStyle(ChatFormatting.GREEN);
@@ -129,7 +130,7 @@ public class FactoryPanelConnectionHandlerMixin {
                 bestPosition = panelPosition;
             }
 
-            CatnipServices.NETWORK.sendToServer(new FactoryPanelConnectionPacket(bestPosition, connectingFrom, false));
+            Network.sendToServer(new FactoryPanelConnectionPacket(bestPosition, connectingFrom, false));
 
             assert mc.player != null;
             mc.player.displayClientMessage(CreateLang

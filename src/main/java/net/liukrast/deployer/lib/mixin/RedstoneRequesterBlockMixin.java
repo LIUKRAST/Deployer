@@ -10,17 +10,18 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
+import org.objectweb.asm.Opcodes;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-@Mixin(RedstoneRequesterBlock.class)
+@Mixin(value = RedstoneRequesterBlock.class, remap = false)
 public class RedstoneRequesterBlockMixin {
     @SuppressWarnings("unchecked")
-    @Inject(method = "lambda$setPlacedBy$1", at = @At(value = "INVOKE", target = "Lcom/simibubi/create/content/logistics/redstoneRequester/AutoRequestData;encodedRequest()Lcom/simibubi/create/content/logistics/stockTicker/PackageOrderWithCrafts;"))
+    @Inject(method = "lambda$setPlacedBy$1", at = @At(value = "FIELD", target = "Lcom/simibubi/create/content/logistics/redstoneRequester/AutoRequestData;encodedRequest:Lcom/simibubi/create/content/logistics/stockTicker/PackageOrderWithCrafts;", opcode = Opcodes.GETFIELD))
     private static void lambda$setPlacedBy$1(Level pLevel, Player player, BlockPos requesterPos, ItemStack pStack, RedstoneRequesterBlockEntity rrbe, CallbackInfo ci) {
-        var extraData = pStack.get(DeployerDataComponentTypes.EXTRA_REQUEST_DATA.get());
+        var extraData = DeployerDataComponentTypes.EXTRA_REQUEST_DATA.get(pStack);
         if(extraData == null) return;
         extraData.forEach((key, val) -> ((RRBEExtension)rrbe).deployer$setEncodedRequest((StockInventoryType<?, Object, ?>) key,(GenericOrderContained<Object>) val));
     }

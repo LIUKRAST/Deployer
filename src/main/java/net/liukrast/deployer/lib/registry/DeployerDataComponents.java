@@ -3,9 +3,8 @@ package net.liukrast.deployer.lib.registry;
 import net.liukrast.deployer.lib.logistics.OrderStockTypeData;
 import net.liukrast.deployer.lib.logistics.packager.StockInventoryType;
 import net.liukrast.deployer.lib.logistics.stockTicker.GenericOrderContained;
-import net.minecraft.core.component.DataComponentType;
-import net.neoforged.bus.api.IEventBus;
-import net.neoforged.neoforge.registries.DeferredHolder;
+import net.liukrast.deployer.lib.component.DataComponentType;
+import net.minecraftforge.eventbus.api.IEventBus;
 
 import java.util.Map;
 
@@ -18,11 +17,11 @@ public class DeployerDataComponents {
 
     /** @deprecated Use {@link DeployerDataComponentTypes#ORDER_STOCK_TYPE_DATA} */
     @Deprecated(since = "1.1.0", forRemoval = true)
-    public static final DeferredHolder<DataComponentType<?>, DataComponentType<OrderStockTypeData>> ORDER_STOCK_TYPE_DATA = DeployerDataComponentTypes.ORDER_STOCK_TYPE_DATA;
+    public static final DataComponentType<OrderStockTypeData> ORDER_STOCK_TYPE_DATA = DeployerDataComponentTypes.ORDER_STOCK_TYPE_DATA;
 
     /** @deprecated Use {@link DeployerDataComponentTypes#EXTRA_REQUEST_DATA} */
     @Deprecated(since = "1.1.0", forRemoval = true)
-    public static final DeferredHolder<DataComponentType<?>, DataComponentType<Map<StockInventoryType<?,?,?>, GenericOrderContained<?>>>> EXTRA_REQUEST_DATA = DeployerDataComponentTypes.EXTRA_REQUEST_DATA;
+    public static final DataComponentType<Map<StockInventoryType<?,?,?>, GenericOrderContained<?>>> EXTRA_REQUEST_DATA = DeployerDataComponentTypes.EXTRA_REQUEST_DATA;
 
     /**
      * @deprecated Deployer registers its data component types itself. This does nothing, so the register is never added to a bus twice

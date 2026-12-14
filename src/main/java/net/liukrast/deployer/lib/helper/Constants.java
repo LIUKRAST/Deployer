@@ -6,12 +6,13 @@ import com.simibubi.create.foundation.item.TooltipModifier;
 import net.createmod.catnip.lang.FontHelper;
 import net.createmod.catnip.lang.LangBuilder;
 import net.createmod.catnip.lang.LangNumberFormat;
+import net.liukrast.deployer.lib.registry.DeployerRegistry;
 import net.minecraft.core.Registry;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.state.BlockState;
-import net.neoforged.neoforge.fluids.FluidStack;
-import net.neoforged.neoforge.registries.DeferredRegister;
+import net.minecraftforge.fluids.FluidStack;
+import net.minecraftforge.registries.DeferredRegister;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -48,7 +49,11 @@ public interface Constants extends net.liukrast.constants.Constants {
     }
 
     default <T> DeferredRegister<T> createDeferred(Registry<T> registry) {
-        return DeferredRegister.create(registry, getModId());
+        return DeferredRegister.create(registry.key(), getModId());
+    }
+
+    default <T> DeferredRegister<T> createDeferred(DeployerRegistry<T> registry) {
+        return DeferredRegister.create(registry.key(), getModId());
     }
 
     default Item wrapWithShiftSummary(Item item) {
@@ -73,7 +78,7 @@ public interface Constants extends net.liukrast.constants.Constants {
     }
 
     default LangBuilder fluidName(FluidStack stack) {
-        return langBuilder().add(stack.getHoverName()
+        return langBuilder().add(stack.getDisplayName()
                 .copy());
     }
 

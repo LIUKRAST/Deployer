@@ -24,7 +24,6 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
-import net.minecraft.world.ItemInteractionResult;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.context.BlockPlaceContext;
@@ -51,7 +50,7 @@ import java.util.List;
 import java.util.UUID;
 import java.util.function.Consumer;
 
-@Mixin(FactoryPanelBlock.class)
+@Mixin(value = FactoryPanelBlock.class, remap = false)
 public abstract class FactoryPanelBlockMixin extends Block implements IBE<FactoryPanelBlockEntity> {
 
 
@@ -66,7 +65,7 @@ public abstract class FactoryPanelBlockMixin extends Block implements IBE<Factor
 
     /* OVERRIDES */
     @Override
-    public @NotNull ItemStack getCloneItemStack(@NotNull BlockState state, @NotNull HitResult target, @NotNull LevelReader level, @NotNull BlockPos pos, @NotNull Player player) {
+    public @NotNull ItemStack getCloneItemStack(@NotNull BlockState state, @NotNull HitResult target, @NotNull BlockGetter level, @NotNull BlockPos pos, @NotNull Player player) {
         if(level.getBlockEntity(pos) instanceof FactoryPanelBlockEntity be) {
             var location = target.getLocation();
             FactoryPanelBlock.PanelSlot slot = getTargetedSlot(pos, state, location);
@@ -78,7 +77,7 @@ public abstract class FactoryPanelBlockMixin extends Block implements IBE<Factor
     }
 
     @Override
-    protected @NotNull List<ItemStack> getDrops(@NotNull BlockState state, LootParams.@NotNull Builder params) {
+    public @NotNull List<ItemStack> getDrops(@NotNull BlockState state, LootParams.@NotNull Builder params) {
         if(params.getParameter(LootContextParams.BLOCK_ENTITY) instanceof FactoryPanelBlockEntity fpbe) {
             List<ItemStack> out = new ArrayList<>();
             for(var panel : fpbe.panels.values()) {
@@ -96,7 +95,7 @@ public abstract class FactoryPanelBlockMixin extends Block implements IBE<Factor
     /* CAN SURVIVE */
     /* CAN ATTACH LENIENT */
     /* GET STATE FOR PLACEMENT */
-    @ModifyExpressionValue(method = "getStateForPlacement", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/level/Level;isClientSide()Z"))
+    @ModifyExpressionValue(method = "getStateForPlacement", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/level/Level;isClientSide()Z"), remap = true)
     private boolean getStateForPlacement(boolean original, @Local(argsOnly = true) BlockPlaceContext context, @Local(name = "fpbe") FactoryPanelBlockEntity fpbe, @Local(name = "blockState") BlockState state, @Local(name = "location") Vec3 location) {
         if(original) return true;
         if(!(context.getItemInHand().getItem() instanceof PanelBlockItem panelBlockItem)) return false;
@@ -104,7 +103,7 @@ public abstract class FactoryPanelBlockMixin extends Block implements IBE<Factor
         return true;
     }
     /* ON SNEAK WRENCHED */
-    @ModifyArg(method = "lambda$onSneakWrenched$0", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/entity/player/Inventory;placeItemBackInInventory(Lnet/minecraft/world/item/ItemStack;)V"))
+    @ModifyArg(method = "lambda$onSneakWrenched$0", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/entity/player/Inventory;placeItemBackInInventory(Lnet/minecraft/world/item/ItemStack;)V", remap = true))
     private static ItemStack asStack(ItemStack original, @Local(name = "behaviour") FactoryPanelBehaviour behaviour, @Local(name = "world") Level world, @Local(name = "pos") BlockPos pos, @Local(name = "player") Player player) {
         if(!(behaviour instanceof AbstractPanelBehaviour ab)) return original;
         List<ItemStack> excessDrops = new ArrayList<>();
@@ -133,20 +132,21 @@ public abstract class FactoryPanelBlockMixin extends Block implements IBE<Factor
         return true;
     }
     /* SET PLACED BY */
-    @WrapWithCondition(method = "setPlacedBy", at = @At(value = "INVOKE", target = "Lcom/simibubi/create/content/logistics/factoryBoard/FactoryPanelBlock;withBlockEntityDo(Lnet/minecraft/world/level/BlockGetter;Lnet/minecraft/core/BlockPos;Ljava/util/function/Consumer;)V"))
+    @WrapWithCondition(method = "setPlacedBy", at = @At(value = "INVOKE", target = "Lcom/simibubi/create/content/logistics/factoryBoard/FactoryPanelBlock;withBlockEntityDo(Lnet/minecraft/world/level/BlockGetter;Lnet/minecraft/core/BlockPos;Ljava/util/function/Consumer;)V"), remap = true)
     private boolean withBlockEntityDo(FactoryPanelBlock instance, BlockGetter blockGetter, BlockPos pos, Consumer<FactoryPanelBlockEntity> consumer, @Local(argsOnly = true) ItemStack stack, @Local(name = "initialSlot") FactoryPanelBlock.PanelSlot initialSlot) {
         if(!(stack.getItem() instanceof PanelBlockItem panelBlockItem)) return true;
         withBlockEntityDo(blockGetter, pos, blockEntity -> panelBlockItem.applyToSlot(blockEntity, initialSlot, LogisticallyLinkedBlockItem.networkFromStack(FactoryPanelBlockItem.fixCtrlCopiedStack(stack))));
         return false;
     }
     /* USE ITEM ON */
-    @Inject(method = "useItemOn", at = @At(value = "INVOKE", target = "Lcom/tterrag/registrate/util/entry/BlockEntry;isIn(Lnet/minecraft/world/item/ItemStack;)Z"), cancellable = true)
-    private void useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hitResult, CallbackInfoReturnable<ItemInteractionResult> cir) {
+    @Inject(method = "use", at = @At(value = "INVOKE", target = "Lcom/tterrag/registrate/util/entry/BlockEntry;isIn(Lnet/minecraft/world/item/ItemStack;)Z"), cancellable = true, remap = true)
+    private void use(BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hitResult, CallbackInfoReturnable<InteractionResult> cir) {
+        ItemStack stack = player.getItemInHand(hand);
         if(!(stack.getItem() instanceof PanelBlockItem panelBlockItem)) return;
         if(level.getBlockEntity(pos) instanceof FactoryPanelBlockEntity panel && panel.restocker) {
             AllSoundEvents.DENY.playOnServer(level, pos);
             //player.displayClientMessage(Component.translatable("extra_gauges.panel.custom_panel_on_restocker"), true);
-            cir.setReturnValue(ItemInteractionResult.CONSUME);
+            cir.setReturnValue(InteractionResult.CONSUME);
             cir.cancel();
             return;
         }
@@ -154,29 +154,29 @@ public abstract class FactoryPanelBlockMixin extends Block implements IBE<Factor
         if(error != null) {
             AllSoundEvents.DENY.playOnServer(level, pos);
             player.displayClientMessage(error, true);
-            cir.setReturnValue(ItemInteractionResult.CONSUME);
+            cir.setReturnValue(InteractionResult.CONSUME);
             cir.cancel();
         }
     }
 
-    @ModifyExpressionValue(method = "useItemOn", at = @At(value = "INVOKE", target = "Lcom/tterrag/registrate/util/entry/BlockEntry;isIn(Lnet/minecraft/world/item/ItemStack;)Z"))
-    private boolean useItemOn(boolean original, @Local(argsOnly = true) ItemStack stack) {
+    @ModifyExpressionValue(method = "use", at = @At(value = "INVOKE", target = "Lcom/tterrag/registrate/util/entry/BlockEntry;isIn(Lnet/minecraft/world/item/ItemStack;)Z"), remap = true)
+    private boolean use(boolean original, @Local(name = "item") ItemStack stack) {
         return original || stack.getItem() instanceof PanelBlockItem;
     }
 
-    @ModifyExpressionValue(method = "useItemOn", at = @At(value = "INVOKE", target = "Lcom/simibubi/create/content/logistics/factoryBoard/FactoryPanelBlockItem;isTuned(Lnet/minecraft/world/item/ItemStack;)Z"))
-    private boolean useItemOn$$1(boolean original, @Local(argsOnly = true) ItemStack stack) {
+    @ModifyExpressionValue(method = "use", at = @At(value = "INVOKE", target = "Lcom/simibubi/create/content/logistics/factoryBoard/FactoryPanelBlockItem;isTuned(Lnet/minecraft/world/item/ItemStack;)Z"), remap = true)
+    private boolean use$$1(boolean original, @Local(name = "item") ItemStack stack) {
         return original || stack.getItem() instanceof PanelBlockItem;
     }
 
-    @WrapOperation(method = "lambda$useItemOn$2", at = @At(value = "INVOKE", target = "Lcom/simibubi/create/content/logistics/factoryBoard/FactoryPanelBlockEntity;addPanel(Lcom/simibubi/create/content/logistics/factoryBoard/FactoryPanelBlock$PanelSlot;Ljava/util/UUID;)Z"))
-    private boolean lambda$useItemOn$2(FactoryPanelBlockEntity instance, FactoryPanelBlock.PanelSlot slot, UUID frequency, Operation<Boolean> original, @Local(argsOnly = true) ItemStack stack, @Local(argsOnly = true) FactoryPanelBlockEntity blockEntity, @Local(argsOnly = true) FactoryPanelBlock.PanelSlot newSlot) {
+    @WrapOperation(method = "lambda$use$2", at = @At(value = "INVOKE", target = "Lcom/simibubi/create/content/logistics/factoryBoard/FactoryPanelBlockEntity;addPanel(Lcom/simibubi/create/content/logistics/factoryBoard/FactoryPanelBlock$PanelSlot;Ljava/util/UUID;)Z"))
+    private boolean lambda$use$2(FactoryPanelBlockEntity instance, FactoryPanelBlock.PanelSlot slot, UUID frequency, Operation<Boolean> original, @Local(argsOnly = true) ItemStack stack, @Local(argsOnly = true) FactoryPanelBlockEntity blockEntity, @Local(argsOnly = true) FactoryPanelBlock.PanelSlot newSlot) {
         if(stack.getItem() instanceof PanelBlockItem blockItem) return blockItem.applyToSlot(blockEntity, newSlot, LogisticallyLinkedBlockItem.networkFromStack(FactoryPanelBlockItem.fixCtrlCopiedStack(stack)));
         return original.call(instance, slot, frequency);
     }
 
-    @ModifyArg(method = "lambda$useItemOn$2", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/entity/player/Player;displayClientMessage(Lnet/minecraft/network/chat/Component;Z)V"))
-    private Component lambda$useItemOn$2(Component message, @Local(argsOnly = true) ItemStack stack) {
+    @ModifyArg(method = "lambda$use$2", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/entity/player/Player;displayClientMessage(Lnet/minecraft/network/chat/Component;Z)V", remap = true))
+    private Component lambda$use$2(Component message, @Local(argsOnly = true) ItemStack stack) {
         if(!(stack.getItem() instanceof PanelBlockItem blockItem)) return message;
         return blockItem.getPlacedMessage();
     }
@@ -197,7 +197,7 @@ public abstract class FactoryPanelBlockMixin extends Block implements IBE<Factor
             localStack.set(panelBehaviour.getItemDrops(level, pos, player));
     }
 
-    @ModifyArg(method = "lambda$tryDestroySubPanelFirst$3", at = @At(value = "INVOKE", target = "Lcom/simibubi/create/content/logistics/factoryBoard/FactoryPanelBlock;popResource(Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/item/ItemStack;)V"))
+    @ModifyArg(method = "lambda$tryDestroySubPanelFirst$3", at = @At(value = "INVOKE", target = "Lcom/simibubi/create/content/logistics/factoryBoard/FactoryPanelBlock;popResource(Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/item/ItemStack;)V", remap = true))
     private static ItemStack lambda$tryDestroySubPanelFirst$3(
             ItemStack stack,
             @Share("item_stack") LocalRef<List<ItemStack>> localStack,
@@ -208,18 +208,18 @@ public abstract class FactoryPanelBlockMixin extends Block implements IBE<Factor
         if(drop.isEmpty()) return ItemStack.EMPTY;
         assert be.getLevel() != null;
         for(int i = 1; i < drop.size(); i++) popResource(be.getLevel(), be.getBlockPos(), drop.get(i));
-        return drop.getFirst();
+        return drop.get(0);
     }
     /* IS SIGNAL SOURCE */
     /* GET SIGNAL */
     /* GET DIRECT SIGNAL */
     /* CAN BE REPLACED */
-    @ModifyExpressionValue(method = "canBeReplaced", at = @At(value = "INVOKE", target = "Lcom/tterrag/registrate/util/entry/BlockEntry;isIn(Lnet/minecraft/world/item/ItemStack;)Z"))
+    @ModifyExpressionValue(method = "canBeReplaced", at = @At(value = "INVOKE", target = "Lcom/tterrag/registrate/util/entry/BlockEntry;isIn(Lnet/minecraft/world/item/ItemStack;)Z"), remap = true)
     private boolean canBeReplaced(boolean original, @Local(argsOnly = true) BlockPlaceContext context) {
         return original || context.getItemInHand().getItem() instanceof PanelBlockItem;
     }
 
-    @WrapOperation(method = "canBeReplaced", at = @At(value = "INVOKE", target = "Lcom/simibubi/create/content/logistics/factoryBoard/FactoryPanelBehaviour;isActive()Z"))
+    @WrapOperation(method = "canBeReplaced", at = @At(value = "INVOKE", target = "Lcom/simibubi/create/content/logistics/factoryBoard/FactoryPanelBehaviour;isActive()Z"), remap = true)
     private boolean canBeReplaced(FactoryPanelBehaviour instance, Operation<Boolean> original) {
         if(instance == null) return false;
         return original.call(instance);

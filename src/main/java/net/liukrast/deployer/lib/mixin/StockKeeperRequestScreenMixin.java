@@ -1,5 +1,6 @@
 package net.liukrast.deployer.lib.mixin;
 
+import net.liukrast.deployer.lib.network.Network;
 import com.llamalad7.mixinextras.expression.Definition;
 import com.llamalad7.mixinextras.expression.Expression;
 import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
@@ -22,7 +23,6 @@ import net.createmod.catnip.animation.LerpedFloat;
 import net.createmod.catnip.data.Couple;
 import net.createmod.catnip.data.Pair;
 import net.createmod.catnip.platform.CatnipServices;
-import net.createmod.catnip.platform.services.NetworkHelper;
 import net.liukrast.deployer.lib.Deployer;
 import net.liukrast.deployer.lib.helper.ClientRegisterHelpers;
 import net.liukrast.deployer.lib.logistics.packager.StockInventoryType;
@@ -35,7 +35,7 @@ import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.renderer.Rect2i;
 import net.minecraft.network.chat.Component;
-import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import net.minecraftforge.network.simple.SimpleChannel;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.ItemStack;
@@ -52,7 +52,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 import java.util.*;
 import java.util.stream.Stream;
 
-@Mixin(StockKeeperRequestScreen.class)
+@Mixin(value = StockKeeperRequestScreen.class, remap = false)
 public abstract class StockKeeperRequestScreenMixin extends AbstractSimiContainerScreen<StockKeeperRequestMenu> {
     /* SHADOWS */
     @Shadow StockTickerBlockEntity blockEntity;
@@ -68,15 +68,13 @@ public abstract class StockKeeperRequestScreenMixin extends AbstractSimiContaine
     @Shadow
     public List<BigItemStack> itemsToOrder;
     @Shadow
-    int besideSearchButtonY;
-    @Shadow
-    int jeiSyncX;
+    int lockY;
     /* UNIQUES */
     @Unique private static final ResourceLocation deployer$TEXTURE = Deployer.CONSTANTS.id("textures/gui/stock_keeper_tabs.png");
     @Unique private List<KeeperTabScreen> deployer$tabs;
     @Unique private TabsWidget<KeeperTabScreen> deployer$tabsWidget;
 
-    @Unique private final ItemStack deployer$DEFAULT_ICON = PackageStyles.STANDARD_BOXES.getFirst().getDefaultInstance();
+    @Unique private final ItemStack deployer$DEFAULT_ICON = PackageStyles.STANDARD_BOXES.get(0).getDefaultInstance();
     @Unique private static final Component deployer$DEFAULT_TITLE = Component.translatable("stock_inventory_type.items");
     @Unique private static final List<Component> deployer$UNFINISHED_ORDER = List.of(
             Component.translatable("stock_inventory_type.unfinished_order").withStyle(style -> style.withColor(0x5391e1)),
@@ -89,7 +87,7 @@ public abstract class StockKeeperRequestScreenMixin extends AbstractSimiContaine
         super(container, inv, title);
     }
 
-    @Inject(method = "<init>", at = @At(value = "INVOKE", target = "Ljava/util/HashSet;<init>(Ljava/util/Collection;)V", ordinal = 0))
+    @Inject(method = "<init>", at = @At("RETURN"))
     private void init(StockKeeperRequestMenu container, Inventory inv, Component title, CallbackInfo ci) {
         if(deployer$context == null) deployer$context = KeeperSourceContext.of(blockEntity, inv.player);
         deployer$tabs = Stream.concat(
@@ -99,7 +97,7 @@ public abstract class StockKeeperRequestScreenMixin extends AbstractSimiContaine
     }
 
     /* INIT */
-    @Inject(method = "init", at = @At("TAIL"))
+    @Inject(method = "init", at = @At("TAIL"), remap = true)
     private void init(CallbackInfo ci) {
         assert minecraft != null;
         deployer$tabs.forEach(tab -> {
@@ -144,27 +142,27 @@ public abstract class StockKeeperRequestScreenMixin extends AbstractSimiContaine
 
     /* REFRESH SEARCH RESULTS */
     /* CONTAINER TICK */
-    @Inject(method = "containerTick", at = @At("HEAD"))
+    @Inject(method = "containerTick", at = @At("HEAD"), remap = true)
     private void containerTick(CallbackInfo ci) {
         deployer$tabs.forEach(KeeperTabScreen::containerTick);
     }
-    @ModifyExpressionValue(method = "containerTick", at = @At(value = "FIELD", target = "Lcom/simibubi/create/content/logistics/stockTicker/StockKeeperRequestScreen;displayedItems:Ljava/util/List;", opcode = Opcodes.GETFIELD))
+    @ModifyExpressionValue(method = "containerTick", at = @At(value = "FIELD", target = "Lcom/simibubi/create/content/logistics/stockTicker/StockKeeperRequestScreen;displayedItems:Ljava/util/List;", opcode = Opcodes.GETFIELD), remap = true)
     private List<List<BigItemStack>> containerTick(List<List<BigItemStack>> original) {
         return deployer$tabsWidget == null || deployer$tabsWidget.getSelected() == null ? original : Collections.emptyList();
     }
     /* RENDER BACKGROUND */
     /* RENDER BG */
-    @WrapWithCondition(method = "renderBg", at = @At(value = "INVOKE", target = "Lcom/simibubi/create/foundation/gui/AllGuiTextures;render(Lnet/minecraft/client/gui/GuiGraphics;II)V", ordinal = 7))
+    @WrapWithCondition(method = "renderBg", at = @At(value = "INVOKE", target = "Lcom/simibubi/create/foundation/gui/AllGuiTextures;render(Lnet/minecraft/client/gui/GuiGraphics;II)V", ordinal = 7), remap = true)
     private boolean renderBg(AllGuiTextures instance, GuiGraphics graphics, int x, int y) {
         return deployer$tabsWidget == null || deployer$tabsWidget.getSelected() == null;
     }
 
-    @WrapWithCondition(method = "renderBg", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/components/EditBox;render(Lnet/minecraft/client/gui/GuiGraphics;IIF)V"))
+    @WrapWithCondition(method = "renderBg", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/components/EditBox;render(Lnet/minecraft/client/gui/GuiGraphics;IIF)V"), remap = true)
     private boolean renderBg(EditBox instance, GuiGraphics graphics, int i, int j, float v) {
         return deployer$tabsWidget == null || deployer$tabsWidget.getSelected() == null;
     }
 
-    @ModifyExpressionValue(method = "renderBg", at = @At(value = "INVOKE", target = "Ljava/lang/String;isBlank()Z", ordinal = 1))
+    @ModifyExpressionValue(method = "renderBg", at = @At(value = "INVOKE", target = "Ljava/lang/String;isBlank()Z", ordinal = 1), remap = true)
     private boolean renderBg(boolean original) {
         if(deployer$tabsWidget == null || deployer$tabsWidget.getSelected() == null) return original;
         return false;
@@ -173,17 +171,17 @@ public abstract class StockKeeperRequestScreenMixin extends AbstractSimiContaine
     /**
      * Reason: Remove items from rendering when you're in a different category (e.g., fluids)
      * */
-    @ModifyExpressionValue(method = "renderBg", at = @At(value = "FIELD", target = "Lcom/simibubi/create/content/logistics/stockTicker/StockKeeperRequestScreen;displayedItems:Ljava/util/List;", opcode = Opcodes.GETFIELD))
+    @ModifyExpressionValue(method = "renderBg", at = @At(value = "FIELD", target = "Lcom/simibubi/create/content/logistics/stockTicker/StockKeeperRequestScreen;displayedItems:Ljava/util/List;", opcode = Opcodes.GETFIELD), remap = true)
     private List<List<BigItemStack>> renderBg(List<List<BigItemStack>> original) {
         return deployer$tabsWidget == null || deployer$tabsWidget.getSelected() == null ? original : Collections.emptyList();
     }
 
-    @ModifyExpressionValue(method = "renderBg", at = @At(value = "FIELD", target = "Lcom/simibubi/create/content/logistics/stockTicker/StockKeeperRequestScreen;itemsToOrder:Ljava/util/List;", opcode = Opcodes.GETFIELD))
+    @ModifyExpressionValue(method = "renderBg", at = @At(value = "FIELD", target = "Lcom/simibubi/create/content/logistics/stockTicker/StockKeeperRequestScreen;itemsToOrder:Ljava/util/List;", opcode = Opcodes.GETFIELD), remap = true)
     private List<BigItemStack> renderBg$1(List<BigItemStack> original) {
         return deployer$tabsWidget == null || deployer$tabsWidget.getSelected() == null ? original : Collections.emptyList();
     }
 
-    @Inject(method = "renderBg", at = @At(value = "INVOKE", target = "Lcom/simibubi/create/foundation/gui/AllGuiTextures;render(Lnet/minecraft/client/gui/GuiGraphics;II)V", ordinal = 2, shift = At.Shift.AFTER))
+    @Inject(method = "renderBg", at = @At(value = "INVOKE", target = "Lcom/simibubi/create/foundation/gui/AllGuiTextures;render(Lnet/minecraft/client/gui/GuiGraphics;II)V", ordinal = 2, shift = At.Shift.AFTER), remap = true)
     private void renderBg$1(GuiGraphics graphics, float partialTicks, int mouseX, int mouseY, CallbackInfo ci, @Local(name = "x") int x, @Local(name = "y") int y) {
         if (deployer$tabsWidget == null || deployer$tabsWidget.getSelected() == null) return;
         graphics.blit(deployer$TEXTURE, x, y, 15, 80, 226, 37);
@@ -191,7 +189,7 @@ public abstract class StockKeeperRequestScreenMixin extends AbstractSimiContaine
 
     @Definition(id = "allEmpty", local = @Local(type = boolean.class, name = "allEmpty"))
     @Expression("allEmpty")
-    @ModifyExpressionValue(method = "renderBg", at = @At("MIXINEXTRAS:EXPRESSION"))
+    @ModifyExpressionValue(method = "renderBg", at = @At("MIXINEXTRAS:EXPRESSION"), remap = true)
     private boolean renderBg$1(boolean original) {
         if(deployer$tabsWidget == null || deployer$tabsWidget.getSelected() != null) return false;
         return original;
@@ -254,18 +252,14 @@ public abstract class StockKeeperRequestScreenMixin extends AbstractSimiContaine
     @Unique
     private boolean deployer$skipArea(double mouseX, double mouseY) {
         if(deployer$tabsWidget == null || deployer$tabsWidget.getSelected() == null) return true;
-        if(itemScroll.getChaseTarget() == 0 && mouseY > besideSearchButtonY && mouseY <= besideSearchButtonY + 15) {
-            if(mouseX > jeiSyncX && mouseX <= jeiSyncX + 15)
-                return true;
-            if(isAdmin && mouseX > lockX && mouseX <= lockX + 15)
-                return true;
-        }
+        if(isAdmin && itemScroll.getChaseTarget() == 0 && mouseX > lockX && mouseX <= lockX + 15 && mouseY > lockY && mouseY <= lockY + 15)
+            return true;
         int x = getGuiLeft();
         int y = getGuiTop();
         return mouseX < x + 18 || mouseY < y + 16 || mouseX > x + 18 + deployer$tabsWidget.getSelected().width || mouseY > y + 16 + deployer$tabsWidget.getSelected().height;
     }
     /* MOUSE CLICKED */
-    @Inject(method = "mouseClicked", at = @At("HEAD"), cancellable = true)
+    @Inject(method = "mouseClicked", at = @At("HEAD"), cancellable = true, remap = true)
     private void mouseClicked(double pMouseX, double pMouseY, int pButton, CallbackInfoReturnable<Boolean> cir) {
         if (deployer$tabsWidget == null || deployer$tabsWidget.getSelected() == null) return;
         if(deployer$skipArea(pMouseX, pMouseY)) return;
@@ -274,7 +268,7 @@ public abstract class StockKeeperRequestScreenMixin extends AbstractSimiContaine
     }
 
     /* MOUSE RELEASED */
-    @Inject(method = "mouseReleased", at = @At("HEAD"), cancellable = true)
+    @Inject(method = "mouseReleased", at = @At("HEAD"), cancellable = true, remap = true)
     private void mouseReleased(double pMouseX, double pMouseY, int pButton, CallbackInfoReturnable<Boolean> cir) {
         if(deployer$tabsWidget == null || deployer$tabsWidget.getSelected() == null) return;
         if(deployer$skipArea(pMouseX, pMouseY)) return;
@@ -283,11 +277,11 @@ public abstract class StockKeeperRequestScreenMixin extends AbstractSimiContaine
     }
 
     /* MOUSE SCROLLED */
-    @Inject(method = "mouseScrolled", at = @At("HEAD"), cancellable = true)
-    private void mouseScrolled(double mouseX, double mouseY, double scrollX, double scrollY, CallbackInfoReturnable<Boolean> cir) {
+    @Inject(method = "mouseScrolled", at = @At("HEAD"), cancellable = true, remap = true)
+    private void mouseScrolled(double mouseX, double mouseY, double scrollY, CallbackInfoReturnable<Boolean> cir) {
         if(deployer$tabsWidget == null || deployer$tabsWidget.getSelected() == null) return;
         if(deployer$skipArea(mouseX, mouseY)) return;
-        cir.setReturnValue(deployer$tabsWidget.getSelected().mouseScrolled( mouseX - getGuiLeft() - 18, mouseY - getGuiTop() - 16, scrollX, scrollY));
+        cir.setReturnValue(deployer$tabsWidget.getSelected().mouseScrolled( mouseX - getGuiLeft() - 18, mouseY - getGuiTop() - 16, scrollY));
         cir.cancel();
     }
     /* CLAMP SCROLL BAR */
@@ -300,7 +294,7 @@ public abstract class StockKeeperRequestScreenMixin extends AbstractSimiContaine
     }
 
     /* MOUSE DRAGGED */
-    @Inject(method = "mouseDragged", at = @At("HEAD"), cancellable = true)
+    @Inject(method = "mouseDragged", at = @At("HEAD"), cancellable = true, remap = true)
     private void mouseDragged(double pMouseX, double pMouseY, int pButton, double pDragX, double pDragY, CallbackInfoReturnable<Boolean> cir) {
         if(deployer$tabsWidget == null || deployer$tabsWidget.getSelected() == null) return;
         if(deployer$skipArea(pMouseX, pMouseY)) return;
@@ -309,19 +303,19 @@ public abstract class StockKeeperRequestScreenMixin extends AbstractSimiContaine
     }
 
     /* CHAR TYPED */
-    @Inject(method = "charTyped", at = @At("RETURN"))
+    @Inject(method = "charTyped", at = @At("RETURN"), remap = true)
     private void charTyped(char pCodePoint, int pModifiers, CallbackInfoReturnable<Boolean> cir) {
         if(deployer$tabsWidget == null || deployer$tabsWidget.getSelected() == null || cir.getReturnValueZ()) return;
         deployer$tabsWidget.getSelected().charTyped(pCodePoint, pModifiers);
     }
     /* KEY PRESSED */
-    @Inject(method = "keyPressed", at = @At("RETURN"))
+    @Inject(method = "keyPressed", at = @At("RETURN"), remap = true)
     private void keyPressed(int pKeyCode, int pScanCode, int pModifiers, CallbackInfoReturnable<Boolean> cir) {
         if(deployer$tabsWidget == null || deployer$tabsWidget.getSelected() == null || cir.getReturnValueZ()) return;
         deployer$tabsWidget.getSelected().keyPressed(pKeyCode, pScanCode, pModifiers);
     }
 
-    @Inject(method = "keyPressed", at = @At("HEAD"), cancellable = true)
+    @Inject(method = "keyPressed", at = @At("HEAD"), cancellable = true, remap = true)
     private void keyPressed$1(int pKeyCode, int pScanCode, int pModifiers, CallbackInfoReturnable<Boolean> cir) {
         if (deployer$tabsWidget == null || deployer$tabsWidget.getSelected() == null) return;
         assert minecraft != null;
@@ -364,15 +358,15 @@ public abstract class StockKeeperRequestScreenMixin extends AbstractSimiContaine
         return original && map.get().isEmpty();
     }
 
-    @WrapOperation(method = "sendIt", at = @At(value = "INVOKE", target = "Lnet/createmod/catnip/platform/services/NetworkHelper;sendToServer(Lnet/minecraft/network/protocol/common/custom/CustomPacketPayload;)V"))
+    @WrapOperation(method = "sendIt", at = @At(value = "INVOKE", target = "Lnet/minecraftforge/network/simple/SimpleChannel;sendToServer(Ljava/lang/Object;)V"))
     private void sendIt(
-            NetworkHelper instance,
-            CustomPacketPayload customPacketPayload,
+            SimpleChannel instance,
+            Object customPacketPayload,
             Operation<Void> original,
             @Local(name = "order") PackageOrderWithCrafts order,
             @Share("extra_orders") LocalRef<Map<StockInventoryType<?,?,?>, GenericOrderContained<?>>> map
     ) {
-        CatnipServices.NETWORK.sendToServer(new GenericOrderRequestPacket(blockEntity.getBlockPos(), order, map.get(), addressBox.getValue(), encodeRequester));
+        Network.sendToServer(new GenericOrderRequestPacket(blockEntity.getBlockPos(), order, map.get(), addressBox.getValue(), encodeRequester));
     }
 
     @Inject(method = "sendIt", at = @At("TAIL"))
@@ -383,7 +377,7 @@ public abstract class StockKeeperRequestScreenMixin extends AbstractSimiContaine
 
 
     /* KEY RELEASED */
-    @Inject(method = "keyReleased", at = @At("TAIL"))
+    @Inject(method = "keyReleased", at = @At("TAIL"), remap = true)
     private void keyReleased(int pKeyCode, int pScanCode, int pModifiers, CallbackInfoReturnable<Boolean> cir) {
         if(deployer$tabsWidget == null || deployer$tabsWidget.getSelected() == null) return;
         deployer$tabsWidget.getSelected().keyReleased(pKeyCode, pScanCode, pModifiers);

@@ -1,11 +1,11 @@
 package net.liukrast.deployer.lib;
 
+import net.liukrast.deployer.lib.network.Network;
 import net.liukrast.deployer.lib.client.Capes;
 import com.simibubi.create.AllItems;
 import com.simibubi.create.content.logistics.factoryBoard.FactoryPanelConnection;
 import com.simibubi.create.content.logistics.factoryBoard.FactoryPanelPosition;
 import net.createmod.catnip.config.ui.BaseConfigScreen;
-import net.createmod.catnip.platform.CatnipServices;
 import net.liukrast.deployer.lib.helper.ClientRegisterHelpers;
 import net.liukrast.deployer.lib.logistics.board.connection.PanelSpecialSetupPacket;
 import net.liukrast.deployer.lib.logistics.board.renderer.ScrollPanelRenderer;
@@ -13,37 +13,34 @@ import net.liukrast.deployer.lib.logistics.board.renderer.StockPanelRenderer;
 import net.liukrast.deployer.lib.registry.DeployerKeys;
 import net.minecraft.client.Minecraft;
 import net.minecraft.world.item.ItemStack;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.bus.api.IEventBus;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.ModContainer;
-import net.neoforged.fml.common.Mod;
-import net.neoforged.fml.config.ModConfig;
-import net.neoforged.fml.event.lifecycle.FMLClientSetupEvent;
-import net.neoforged.fml.loading.FMLEnvironment;
-import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
-import net.neoforged.neoforge.client.event.InputEvent;
-import net.neoforged.neoforge.client.gui.IConfigScreenFactory;
-import net.neoforged.neoforge.common.NeoForge;
+import net.minecraftforge.eventbus.api.IEventBus;
+import net.minecraftforge.fml.config.ModConfig;
+import net.minecraftforge.fml.event.lifecycle.FMLClientSetupEvent;
+import net.minecraftforge.fml.loading.FMLEnvironment;
+import net.minecraftforge.client.event.ClientPlayerNetworkEvent;
+import net.minecraftforge.client.event.InputEvent;
+import net.minecraftforge.client.ConfigScreenHandler;
+import net.minecraftforge.fml.ModLoadingContext;
+import net.minecraftforge.common.MinecraftForge;
 
 
-@Mod(value = "deployer", dist = Dist.CLIENT)
 public class DeployerClient {
 
     public static FactoryPanelConnection SELECTED_CONNECTION = null;
     public static FactoryPanelPosition SELECTED_SOURCE = null;
 
-    public DeployerClient(IEventBus eventBus, ModContainer container) {
-        container.registerConfig(ModConfig.Type.CLIENT, DeployerConfig.Client.SPEC);
-        container.registerExtensionPoint(IConfigScreenFactory.class, (modContainer, parent) -> new BaseConfigScreen(parent, modContainer.getModId()));
-        eventBus.register(this);
+    private DeployerClient() {}
+
+    static void init(IEventBus eventBus) {
+        ModLoadingContext.get().registerConfig(ModConfig.Type.CLIENT, DeployerConfig.Client.SPEC);
+        ModLoadingContext.get().registerExtensionPoint(ConfigScreenHandler.ConfigScreenFactory.class, () -> new ConfigScreenHandler.ConfigScreenFactory((minecraft, parent) -> new BaseConfigScreen(parent, Deployer.CONSTANTS.getModId())));
+        eventBus.addListener(DeployerClient::fMLClientSetup);
         eventBus.addListener(DeployerKeys::registerKeys);
-        NeoForge.EVENT_BUS.addListener(this::clientPlayerNetworkLoggingOut);
-        NeoForge.EVENT_BUS.addListener(this::onTickPost);
+        MinecraftForge.EVENT_BUS.addListener(DeployerClient::clientPlayerNetworkLoggingOut);
+        MinecraftForge.EVENT_BUS.addListener(DeployerClient::onTickPost);
     }
 
-    @SubscribeEvent
-    private void fMLClientSetup(FMLClientSetupEvent event) {
+    private static void fMLClientSetup(FMLClientSetupEvent event) {
         ClientRegisterHelpers.registerPanelTicker(ScrollPanelRenderer::tick);
         ClientRegisterHelpers.registerPanelTicker(StockPanelRenderer::tick);
         ClientRegisterHelpers.registerPanelRenderer(StockPanelRenderer::render);
@@ -58,21 +55,21 @@ public class DeployerClient {
         }*/
     }
 
-    private void clientPlayerNetworkLoggingOut(ClientPlayerNetworkEvent.LoggingOut event) {
+    private static void clientPlayerNetworkLoggingOut(ClientPlayerNetworkEvent.LoggingOut event) {
         Capes.clearTextures();
     }
 
-    private void onTickPost(InputEvent.InteractionKeyMappingTriggered event) {
+    private static void onTickPost(InputEvent.InteractionKeyMappingTriggered event) {
         if(SELECTED_CONNECTION == null) return;
         assert Minecraft.getInstance().player != null;
         ItemStack handItem = Minecraft.getInstance().player.getItemInHand(event.getHand());
         if(!handItem.is(AllItems.WRENCH.get())) return;
         if(event.getKeyMapping() == Minecraft.getInstance().options.keyAttack) {
             event.setCanceled(true);
-            CatnipServices.NETWORK.sendToServer(new PanelSpecialSetupPacket(SELECTED_SOURCE, SELECTED_CONNECTION.from, true));
+            Network.sendToServer(new PanelSpecialSetupPacket(SELECTED_SOURCE, SELECTED_CONNECTION.from, true));
         } else if(event.getKeyMapping() == Minecraft.getInstance().options.keyUse) {
             event.setCanceled(true);
-            CatnipServices.NETWORK.sendToServer(new PanelSpecialSetupPacket(SELECTED_SOURCE, SELECTED_CONNECTION.from, false));
+            Network.sendToServer(new PanelSpecialSetupPacket(SELECTED_SOURCE, SELECTED_CONNECTION.from, false));
         }
     }
 }

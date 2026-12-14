@@ -23,7 +23,7 @@ public class GenericRepackageHelper {
 
     public boolean isFragmented(ItemStack box) {
         if(!(box.getItem() instanceof GenericPackageItem generic)) throw new IllegalArgumentException("GenericRepackageHelper must be used for generic stacks");
-        return box.has(generic.getType().packageHandler().packageOrderData());
+        return generic.getType().packageHandler().packageOrderData().has(box);
     }
 
     public int addPackageFragment(ItemStack box) {
@@ -51,11 +51,11 @@ public class GenericRepackageHelper {
         if (li != null) {
             for (ItemStack box : li) {
                 address = PackageItem.getAddress(box);
-                var c = box.get(DeployerDataComponentTypes.ORDER_STOCK_TYPE_DATA);
+                var c = DeployerDataComponentTypes.ORDER_STOCK_TYPE_DATA.get(box);
                 if (c != null) typeData = c;
                 var comp = type.packageHandler().packageOrderData();
-                if (box.has(comp)) {
-                    var compGot = box.get(comp);
+                if (comp.has(box)) {
+                    var compGot = comp.get(box);
                     if (compGot != null) {
                         GenericOrderContained<V> context = compGot.orderContext();
                         if (context != null && !context.isEmpty())
@@ -95,7 +95,7 @@ public class GenericRepackageHelper {
 
             V targetedEntry = null;
             if (!orderedStacks.isEmpty())
-                targetedEntry = orderedStacks.removeFirst();
+                targetedEntry = orderedStacks.remove(0);
 
             ItemSearch:
             for (V entry : allItems) {
@@ -147,7 +147,7 @@ public class GenericRepackageHelper {
 
         for (BigItemStack box : exportingPackages) {
             PackageItem.addAddress(box.stack, address);
-            if (typeData != null) box.stack.set(DeployerDataComponentTypes.ORDER_STOCK_TYPE_DATA, typeData);
+            if (typeData != null) DeployerDataComponentTypes.ORDER_STOCK_TYPE_DATA.set(box.stack, typeData);
         }
 
         for (int i = 0; i < exportingPackages.size(); i++) {
@@ -165,7 +165,7 @@ public class GenericRepackageHelper {
     private <K,V,H> boolean isOrderComplete(StockInventoryType<K,V,H> type, int orderId) {
         Map<Integer, Map<Integer, GenericPackageOrderData<V>>> dataMap = new HashMap<>();
         for(ItemStack box : collectedPackages.computeIfAbsent(type, $ -> new HashMap<>()).get(orderId)) {
-            var data = box.get(type.packageHandler().packageOrderData());
+            var data = type.packageHandler().packageOrderData().get(box);
             assert data != null;
             dataMap
                     .computeIfAbsent(data.linkIndex(), k -> new HashMap<>())

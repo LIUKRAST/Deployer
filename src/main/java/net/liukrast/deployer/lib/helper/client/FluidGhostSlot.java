@@ -11,7 +11,7 @@ import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.util.Mth;
 import net.minecraft.world.inventory.AbstractContainerMenu;
-import net.neoforged.neoforge.fluids.FluidStack;
+import net.minecraftforge.fluids.FluidStack;
 import org.jetbrains.annotations.NotNull;
 
 import static com.simibubi.create.foundation.gui.AllGuiTextures.NUMBERS;
@@ -45,16 +45,16 @@ public class FluidGhostSlot extends AbstractSimiWidget {
     public boolean mouseClicked(double mouseX, double mouseY, int button) {
         if(!this.clicked(mouseX, mouseY)) return false;
         var filter = FilterItemStack.of(menu.getCarried()).fluid(Minecraft.getInstance().level);
-        setGhostStack(filter.copyWithAmount(10));
+        setGhostStack(new FluidStack(filter, 10));
         return true;
     }
 
     @Override
-    public boolean mouseScrolled(double mouseX, double mouseY, double scrollX, double scrollY) {
+    public boolean mouseScrolled(double mouseX, double mouseY, double scrollY) {
         if(!this.clicked(mouseX, mouseY)) return false;
         if(ghostStack.isEmpty()) return true;
         ghostStack.setAmount(Mth.clamp((int) (ghostStack.getAmount() + Math.signum(scrollY) * scrollAmount(hasControlDown(), hasShiftDown(), hasAltDown())), 1, 16000));
-        return super.mouseScrolled(mouseX, mouseY, scrollX, scrollY);
+        return super.mouseScrolled(mouseX, mouseY, scrollY);
     }
 
     public int scrollAmount(boolean ctrlDown, boolean shiftDown, boolean altDown) {

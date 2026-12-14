@@ -12,7 +12,7 @@ import org.spongepowered.asm.mixin.injection.At;
 
 import java.util.Set;
 
-@Mixin(ChainConveyorBlockEntity.class)
+@Mixin(value = ChainConveyorBlockEntity.class, remap = false)
 public abstract class ChainConveyorBlockEntityMixin extends KineticBlockEntity {
 
     @Shadow

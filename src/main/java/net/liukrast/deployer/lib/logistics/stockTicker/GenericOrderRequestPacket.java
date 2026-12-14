@@ -1,5 +1,6 @@
 package net.liukrast.deployer.lib.logistics.stockTicker;
 
+import net.liukrast.deployer.lib.network.codec.StreamCodecs;
 import com.simibubi.create.AllSoundEvents;
 import com.simibubi.create.content.logistics.packagerLink.LogisticallyLinkedBehaviour;
 import com.simibubi.create.content.logistics.packagerLink.WiFiEffectPacket;
@@ -7,16 +8,16 @@ import com.simibubi.create.content.logistics.redstoneRequester.RedstoneRequester
 import com.simibubi.create.content.logistics.stockTicker.PackageOrderWithCrafts;
 import com.simibubi.create.content.logistics.stockTicker.StockTickerBlockEntity;
 import com.simibubi.create.foundation.advancement.AllAdvancements;
-import com.simibubi.create.foundation.networking.BlockEntityConfigurationPacket;
+import net.liukrast.deployer.lib.network.BlockEntityConfigurationPacket;
 import net.liukrast.deployer.lib.logistics.packager.StockInventoryType;
 import net.liukrast.deployer.lib.mixinExtensions.STBEExtension;
 import net.liukrast.deployer.lib.registry.DeployerDataComponentTypes;
 import net.liukrast.deployer.lib.registry.DeployerPackets;
 import net.liukrast.deployer.lib.registry.DeployerRegistries;
 import net.minecraft.core.BlockPos;
-import net.minecraft.network.RegistryFriendlyByteBuf;
-import net.minecraft.network.codec.ByteBufCodecs;
-import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.network.FriendlyByteBuf;
+import net.liukrast.deployer.lib.network.codec.ByteBufCodecs;
+import net.liukrast.deployer.lib.network.codec.StreamCodec;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import org.jetbrains.annotations.NotNull;
@@ -27,13 +28,13 @@ import java.util.List;
 import java.util.Map;
 
 public class GenericOrderRequestPacket extends BlockEntityConfigurationPacket<StockTickerBlockEntity> {
-    public static final StreamCodec<? super RegistryFriendlyByteBuf, GenericOrderRequestPacket> STREAM_CODEC = new StreamCodec<>() {
+    public static final StreamCodec<? super FriendlyByteBuf, GenericOrderRequestPacket> STREAM_CODEC = new StreamCodec<>() {
 
         @Override
-        public @NotNull GenericOrderRequestPacket decode(@NotNull RegistryFriendlyByteBuf buf) {
-            BlockPos pos = BlockPos.STREAM_CODEC.decode(buf);
-            PackageOrderWithCrafts defaultOrder = PackageOrderWithCrafts.STREAM_CODEC.decode(buf);
-            List<ResourceLocation> otherTypes = ResourceLocation.STREAM_CODEC.apply(ByteBufCodecs.list()).decode(buf);
+        public @NotNull GenericOrderRequestPacket decode(@NotNull FriendlyByteBuf buf) {
+            BlockPos pos = StreamCodecs.BLOCK_POS.decode(buf);
+            PackageOrderWithCrafts defaultOrder = PackageOrderWithCrafts.read(buf);
+            List<ResourceLocation> otherTypes = StreamCodecs.RESOURCE_LOCATION.apply(ByteBufCodecs.list()).decode(buf);
             Map<StockInventoryType<?,?,?>, GenericOrderContained<?>> map = new HashMap<>();
             for(ResourceLocation otherType : otherTypes) {
                 var type = DeployerRegistries.STOCK_INVENTORY.get(otherType);
@@ -48,18 +49,18 @@ public class GenericOrderRequestPacket extends BlockEntityConfigurationPacket<St
 
         @SuppressWarnings("unchecked")
         @Override
-        public void encode(@NotNull RegistryFriendlyByteBuf buf, @NotNull GenericOrderRequestPacket p) {
-            BlockPos.STREAM_CODEC.encode(buf, p.pos);
-            PackageOrderWithCrafts.STREAM_CODEC.encode(buf, p.defaultOrder);
+        public void encode(@NotNull FriendlyByteBuf buf, @NotNull GenericOrderRequestPacket p) {
+            StreamCodecs.BLOCK_POS.encode(buf, p.pos);
+            p.defaultOrder.write(buf);
             List<ResourceLocation> toEncodeKeys = new ArrayList<>();
             List<Runnable> toEncodeValues = new ArrayList<>();
             for(var entry : p.types.entrySet()) {
                 var type = entry.getKey();
                 toEncodeKeys.add(DeployerRegistries.STOCK_INVENTORY.getKey(entry.getKey()));
-                StreamCodec<RegistryFriendlyByteBuf, GenericOrderContained<Object>> codec = (StreamCodec<RegistryFriendlyByteBuf, GenericOrderContained<Object>>)(StreamCodec<?,?>)(type.valueHandler().orderContainedStreamCodec());
+                StreamCodec<FriendlyByteBuf, GenericOrderContained<Object>> codec = (StreamCodec<FriendlyByteBuf, GenericOrderContained<Object>>)(StreamCodec<?,?>)(type.valueHandler().orderContainedStreamCodec());
                 toEncodeValues.add(() -> codec.encode(buf, (GenericOrderContained<Object>) entry.getValue()));
             }
-            ResourceLocation.STREAM_CODEC.apply(ByteBufCodecs.list()).encode(buf, toEncodeKeys);
+            StreamCodecs.RESOURCE_LOCATION.apply(ByteBufCodecs.list()).encode(buf, toEncodeKeys);
             for(var elem : toEncodeValues) elem.run();
             ByteBufCodecs.STRING_UTF8.encode(buf, p.address);
             ByteBufCodecs.BOOL.encode(buf, p.encodeRequester);
@@ -96,7 +97,7 @@ public class GenericOrderRequestPacket extends BlockEntityConfigurationPacket<St
             player.closeContainer();
             RedstoneRequesterBlock.programRequester(player, be, defaultOrder, address);
             var stack = player.getMainHandItem();
-            stack.set(DeployerDataComponentTypes.EXTRA_REQUEST_DATA, types);
+            DeployerDataComponentTypes.EXTRA_REQUEST_DATA.set(stack, types);
             return;
         }
 

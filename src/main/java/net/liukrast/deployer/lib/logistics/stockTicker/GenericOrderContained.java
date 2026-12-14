@@ -1,10 +1,12 @@
 package net.liukrast.deployer.lib.logistics.stockTicker;
 
+import java.util.function.Function;
+import com.mojang.datafixers.util.Either;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import it.unimi.dsi.fastutil.Hash;
-import net.minecraft.network.RegistryFriendlyByteBuf;
-import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.network.FriendlyByteBuf;
+import net.liukrast.deployer.lib.network.codec.StreamCodec;
 
 import java.util.List;
 
@@ -28,8 +30,8 @@ public record GenericOrderContained<V>(
         return new GenericOrderContained<>(new GenericOrder<>(stacks, strategy));
     }
 
-    public static <V> StreamCodec<RegistryFriendlyByteBuf, GenericOrderContained<V>> fromOrderStreamCodec(
-            StreamCodec<? super RegistryFriendlyByteBuf, GenericOrder<V>> codec
+    public static <V> StreamCodec<FriendlyByteBuf, GenericOrderContained<V>> fromOrderStreamCodec(
+            StreamCodec<? super FriendlyByteBuf, GenericOrder<V>> codec
     ) {
         return StreamCodec.composite(
                 codec, GenericOrderContained::orderedStacks,
@@ -42,13 +44,12 @@ public record GenericOrderContained<V>(
             Codec<V> alternative,
             Hash.Strategy<? super V> strategy
     ) {
-        return Codec.withAlternative(
-                RecordCodecBuilder.create(i -> i.group(
-                        codec.fieldOf("ordered_stacks").forGetter(GenericOrderContained::orderedStacks)
-                ).apply(i, GenericOrderContained::new)),
-                RecordCodecBuilder.create(i -> i.group(
-                        Codec.list(alternative).fieldOf("entries").forGetter(GenericOrderContained::stacks)
-                ).apply(i, list -> GenericOrderContained.simple(list, strategy)))
-        );
+        Codec<GenericOrderContained<V>> primary = RecordCodecBuilder.create(i -> i.group(
+                codec.fieldOf("ordered_stacks").forGetter(GenericOrderContained::orderedStacks)
+        ).apply(i, GenericOrderContained::new));
+        Codec<GenericOrderContained<V>> fallback = RecordCodecBuilder.create(i -> i.group(
+                Codec.list(alternative).fieldOf("entries").forGetter(GenericOrderContained::stacks)
+        ).apply(i, list -> GenericOrderContained.simple(list, strategy)));
+        return Codec.either(primary, fallback).xmap(either -> either.map(Function.identity(), Function.identity()), Either::left);
     }
 }

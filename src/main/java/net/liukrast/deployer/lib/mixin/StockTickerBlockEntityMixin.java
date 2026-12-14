@@ -1,5 +1,6 @@
 package net.liukrast.deployer.lib.mixin;
 
+import net.liukrast.deployer.lib.network.Network;
 import com.simibubi.create.content.logistics.filter.FilterItemStack;
 import com.simibubi.create.content.logistics.packagerLink.LogisticallyLinkedBehaviour;
 import com.simibubi.create.content.logistics.stockTicker.PackageOrderWithCrafts;
@@ -14,7 +15,6 @@ import net.liukrast.deployer.lib.logistics.stockTicker.LogisticalStockGenericReq
 import net.liukrast.deployer.lib.mixinExtensions.STBEExtension;
 import net.liukrast.deployer.lib.registry.DeployerRegistries;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.entity.BlockEntityType;
@@ -31,7 +31,7 @@ import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
 
-@Mixin(StockTickerBlockEntity.class)
+@Mixin(value = StockTickerBlockEntity.class, remap = false)
 public abstract class StockTickerBlockEntityMixin extends StockCheckingBlockEntityMixin implements STBEExtension {
 
     @Shadow protected String previouslyUsedAddress;
@@ -44,7 +44,7 @@ public abstract class StockTickerBlockEntityMixin extends StockCheckingBlockEnti
 
     @Inject(method = "refreshClientStockSnapshot", at = @At("TAIL"))
     private void refreshClientStockSnapshot(CallbackInfo ci) {
-        CatnipServices.NETWORK.sendToServer(new LogisticalStockGenericRequestPacket(worldPosition));
+        Network.sendToServer(new LogisticalStockGenericRequestPacket(worldPosition));
     }
 
     @Override
@@ -85,7 +85,7 @@ public abstract class StockTickerBlockEntityMixin extends StockCheckingBlockEnti
     }
 
     @Inject(method = "write", at = @At("TAIL"))
-    private void write(CompoundTag tag, HolderLookup.Provider registries, boolean clientPacket, CallbackInfo ci) {
+    private void write(CompoundTag tag, boolean clientPacket, CallbackInfo ci) {
         if(!clientPacket) return;
         CompoundTag activeLinks = new CompoundTag();
         for(StockInventoryType<?,?,?> type : DeployerRegistries.STOCK_INVENTORY) {
@@ -97,7 +97,7 @@ public abstract class StockTickerBlockEntityMixin extends StockCheckingBlockEnti
     }
 
     @Inject(method = "read", at = @At("TAIL"))
-    private void read(CompoundTag tag, HolderLookup.Provider registries, boolean clientPacket, CallbackInfo ci) {
+    private void read(CompoundTag tag, boolean clientPacket, CallbackInfo ci) {
         if(!clientPacket) return;
         var activeLinks = tag.getCompound("deployer$ActiveLinks");
         for(var type : DeployerRegistries.STOCK_INVENTORY) {

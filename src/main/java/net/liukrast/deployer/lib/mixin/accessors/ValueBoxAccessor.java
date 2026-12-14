@@ -7,7 +7,7 @@ import net.minecraft.network.chat.Component;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.gen.Invoker;
 
-@Mixin(ValueBox.class)
+@Mixin(value = ValueBox.class, remap = false)
 public interface ValueBoxAccessor {
     @Invoker("drawString8x")
     static void drawString8x(PoseStack ms, MultiBufferSource buffer, Component text, float x, float y, int color) {

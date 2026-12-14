@@ -4,7 +4,7 @@ import com.simibubi.create.content.logistics.factoryBoard.FactoryPanelSupportBeh
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.gen.Accessor;
 
-@Mixin(FactoryPanelSupportBehaviour.class)
+@Mixin(value = FactoryPanelSupportBehaviour.class, remap = false)
 public interface FactoryPanelSupportAccessor {
     @Accessor("changed")
     void deployer$setChanged(boolean changed);

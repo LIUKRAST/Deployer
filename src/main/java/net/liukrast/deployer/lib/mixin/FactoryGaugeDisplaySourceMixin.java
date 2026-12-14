@@ -28,7 +28,7 @@ import java.util.List;
 import java.util.Objects;
 import java.util.stream.Stream;
 
-@Mixin(FactoryGaugeDisplaySource.class)
+@Mixin(value = FactoryGaugeDisplaySource.class, remap = false)
 public abstract class FactoryGaugeDisplaySourceMixin extends ValueListDisplaySource {
     /*
     * Abstract panel behaviors will ignore the default display link

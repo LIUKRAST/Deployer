@@ -1,5 +1,6 @@
 package net.liukrast.deployer.lib.logistics.packager;
 
+import net.minecraft.world.level.Level;
 import com.simibubi.create.content.logistics.box.PackageItem;
 import net.liukrast.deployer.lib.logistics.GenericPackageOrderData;
 import net.liukrast.deployer.lib.logistics.stockTicker.GenericOrderContained;
@@ -41,22 +42,22 @@ public class GenericPackageItem extends PackageItem {
     public static <K,V,H> void setOrder(StockInventoryType<K,V,H> type, ItemStack box, int orderId, int linkIndex, boolean isFinalLink, int fragmentIndex,
                                         boolean isFinal, @Nullable GenericOrderContained<V> orderContext) {
         GenericPackageOrderData<V> order = new GenericPackageOrderData<>(orderId, linkIndex, isFinalLink, fragmentIndex, isFinal, orderContext);
-        box.set(type.networkHandler().getComponent(), order);
+        type.networkHandler().getComponent().set(box, order);
     }
 
 
     @Override
-    public void appendHoverText(ItemStack stack, TooltipContext tooltipContext, List<Component> tooltipComponents, TooltipFlag tooltipFlag) {
-        super.appendHoverText(stack, tooltipContext, tooltipComponents, tooltipFlag);
+    public void appendHoverText(ItemStack stack, @Nullable Level level, List<Component> tooltipComponents, TooltipFlag tooltipFlag) {
+        super.appendHoverText(stack, level, tooltipComponents, tooltipFlag);
         for(StockInventoryType<?,?,?> type : DeployerRegistries.STOCK_INVENTORY) {
-            handleType(type, stack, tooltipContext, tooltipComponents, tooltipFlag);
+            handleType(type, stack, level, tooltipComponents, tooltipFlag);
         }
     }
 
-    private static <K,V,H> void handleType(StockInventoryType<K,V,H> type, ItemStack stack, TooltipContext tooltipContext, List<Component> tooltipComponents, TooltipFlag tooltipFlag) {
+    private static <K,V,H> void handleType(StockInventoryType<K,V,H> type, ItemStack stack, @Nullable Level level, List<Component> tooltipComponents, TooltipFlag tooltipFlag) {
         var content = type.packageHandler().getContents(stack);
         if(content == null) return;
-        type.packageHandler().appendHoverText(stack, tooltipContext, tooltipComponents, tooltipFlag, content);
+        type.packageHandler().appendHoverText(stack, level, tooltipComponents, tooltipFlag, content);
     }
 
     @Override

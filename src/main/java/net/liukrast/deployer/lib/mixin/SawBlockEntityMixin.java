@@ -8,7 +8,7 @@ import net.minecraft.world.item.ItemStack;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 
-@Mixin(SawBlockEntity.class)
+@Mixin(value = SawBlockEntity.class, remap = false)
 public class SawBlockEntityMixin {
     @ModifyExpressionValue(method = "applyRecipe", at = @At(value = "INVOKE", target = "Lcom/simibubi/create/content/logistics/box/PackageItem;isPackage(Lnet/minecraft/world/item/ItemStack;)Z"))
     private boolean applyRecipes(boolean original, @Local(name = "input") ItemStack input) {

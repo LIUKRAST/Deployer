@@ -46,7 +46,7 @@ public final class Capes {
 
     @Nullable
     public static ResourceLocation getTexture(AbstractClientPlayer player) {
-        if(!DeployerConfig.Client.CAPES.getAsBoolean()) return null;
+        if(!DeployerConfig.Client.CAPES.get()) return null;
         int id = CAPE_IDS.computeIfAbsent(player.getUUID(), Capes::requestCapeId);
         if(id < 0) return null;
         Optional<ResourceLocation> texture = TEXTURES.get(id);

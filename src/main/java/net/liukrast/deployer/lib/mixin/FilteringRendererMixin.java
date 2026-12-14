@@ -9,7 +9,7 @@ import net.liukrast.deployer.lib.logistics.board.RenderFilterSlot;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 
-@Mixin(FilteringRenderer.class)
+@Mixin(value = FilteringRenderer.class, remap = false)
 public class FilteringRendererMixin {
 
     @ModifyExpressionValue(method = "tick", at = @At(value = "INVOKE", target = "Lcom/simibubi/create/foundation/blockEntity/behaviour/filtering/FilteringBehaviour;isActive()Z"))

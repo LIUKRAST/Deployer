@@ -60,7 +60,7 @@ public abstract class GaugeSlot<A extends AbstractPanelBehaviour> {
      *
      * @return The updated 'count' value after processing the scroll delta.
      */
-    public int mouseScrolled(double mouseX, double mouseY, double scrollX, double scrollY, boolean ctrlDown, boolean shiftDown, boolean altDown, int count) {
+    public int mouseScrolled(double mouseX, double mouseY, double scrollY, boolean ctrlDown, boolean shiftDown, boolean altDown, int count) {
         return 1;
     }
 

@@ -30,8 +30,8 @@ public class FakeStack<APB extends AbstractPanelBehaviour> extends BigItemStack 
         slot.renderOutputSlot(graphics, count, mouseX, mouseY, x, y);
     }
 
-    public int mouseScrolled(double mouseX, double mouseY, double scrollX, double scrollY, boolean shiftDown, boolean controlDown, boolean altDown) {
-        return slot.mouseScrolled(mouseX, mouseY, scrollX, scrollY, controlDown, shiftDown, altDown, this.count);
+    public int mouseScrolled(double mouseX, double mouseY, double scrollY, boolean shiftDown, boolean controlDown, boolean altDown) {
+        return slot.mouseScrolled(mouseX, mouseY, scrollY, controlDown, shiftDown, altDown, this.count);
     }
 
     private static <APB extends AbstractPanelBehaviour> GaugeSlot<APB> createDefault(APB value, PanelConnection<?> connection) {

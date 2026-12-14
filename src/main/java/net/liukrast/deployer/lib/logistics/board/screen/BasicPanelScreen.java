@@ -1,5 +1,6 @@
 package net.liukrast.deployer.lib.logistics.board.screen;
 
+import net.liukrast.deployer.lib.network.Network;
 import com.google.common.collect.Lists;
 import com.simibubi.create.content.logistics.factoryBoard.FactoryPanelConfigurationPacket;
 import com.simibubi.create.content.logistics.factoryBoard.FactoryPanelConnectionHandler;
@@ -283,6 +284,6 @@ public class BasicPanelScreen<T extends AbstractPanelBehaviour> extends Abstract
                 false,
                 sendReset,
                 false);
-        CatnipServices.NETWORK.sendToServer(packet);
+        Network.sendToServer(packet);
     }
 }

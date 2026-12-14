@@ -17,7 +17,7 @@ import org.spongepowered.asm.mixin.Shadow;
 
 import java.util.UUID;
 
-@Mixin(LogisticallyLinkedBehaviour.class)
+@Mixin(value = LogisticallyLinkedBehaviour.class, remap = false)
 public abstract class LogisticallyLinkedBehaviourMixin extends BlockEntityBehaviour implements LLBExtension {
 
     @Shadow public UUID freqId;

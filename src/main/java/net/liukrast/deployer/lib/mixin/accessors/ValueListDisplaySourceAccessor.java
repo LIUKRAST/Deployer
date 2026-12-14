@@ -6,7 +6,7 @@ import net.minecraft.network.chat.MutableComponent;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.gen.Invoker;
 
-@Mixin(ValueListDisplaySource.class)
+@Mixin(value = ValueListDisplaySource.class, remap = false)
 public interface ValueListDisplaySourceAccessor {
 
     @Invoker("shorten")

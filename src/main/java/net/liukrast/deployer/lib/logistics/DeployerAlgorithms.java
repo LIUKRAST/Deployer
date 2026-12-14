@@ -1,6 +1,5 @@
 package net.liukrast.deployer.lib.logistics;
 
-import com.simibubi.create.AllDataComponents;
 import com.simibubi.create.content.logistics.box.PackageItem;
 import net.minecraft.world.item.ItemStack;
 
@@ -12,10 +11,10 @@ public class DeployerAlgorithms {
     private DeployerAlgorithms() {}
 
     public static boolean isOrderComplete(List<ItemStack> collectedPackagesForOrderId) {
-        Map<Integer, Map<Integer, PackageItem.PackageOrderData>> dataMap = new HashMap<>();
+        Map<Integer, Map<Integer, FragmentData>> dataMap = new HashMap<>();
         for(ItemStack box : collectedPackagesForOrderId) {
-            var data = box.get(AllDataComponents.PACKAGE_ORDER_DATA);
-            if(data == null) throw new IllegalStateException("All items in the list must be valid packages. Are you sure this is the right method you're calling?");
+            if(!PackageItem.hasFragmentData(box)) throw new IllegalStateException("All items in the list must be valid packages. Are you sure this is the right method you're calling?");
+            var data = new FragmentData(PackageItem.getLinkIndex(box), PackageItem.getIndex(box), PackageItem.isFinal(box), PackageItem.isFinalLink(box));
             dataMap
                     .computeIfAbsent(data.linkIndex(), k -> new HashMap<>())
                     .put(data.fragmentIndex(), data);
@@ -23,7 +22,7 @@ public class DeployerAlgorithms {
 
         boolean finalLinkReached = false;
         for(int linkIndex = 0; !finalLinkReached; linkIndex++) {
-            Map<Integer, PackageItem.PackageOrderData> fragments = dataMap.get(linkIndex);
+            Map<Integer, FragmentData> fragments = dataMap.get(linkIndex);
             if(fragments == null) return false;
             boolean finalFragReached = false;
             for(int fragIndex = 0; !finalFragReached; fragIndex++) {
@@ -35,4 +34,6 @@ public class DeployerAlgorithms {
         }
         return true;
     }
+
+    private record FragmentData(int linkIndex, int fragmentIndex, boolean isFinal, boolean isFinalLink) {}
 }

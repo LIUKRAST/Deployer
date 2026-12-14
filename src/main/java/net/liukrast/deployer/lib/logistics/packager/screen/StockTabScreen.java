@@ -642,7 +642,7 @@ public abstract class StockTabScreen<K,V> extends KeeperTabScreen implements Pro
     }
 
     @Override
-    public boolean mouseScrolled(double mouseX, double mouseY, double scrollX, double scrollY) {
+    public boolean mouseScrolled(double mouseX, double mouseY, double scrollY) {
         Couple<Integer> hoveredSlot = getHoveredSlot((int) mouseX, (int) mouseY);
         boolean noHover = hoveredSlot == noneHovered;
 
@@ -834,15 +834,14 @@ public abstract class StockTabScreen<K,V> extends KeeperTabScreen implements Pro
         if (!Mods.JEI.isLoaded())
             return;
 
-        StockKeeperRequestScreen.SearchSyncMode mode = AllConfigs.client().syncRecipeViewerSearch.get();
-        if (mode == StockKeeperRequestScreen.SearchSyncMode.NONE)
+        if (!AllConfigs.client().syncJeiSearch.get())
             return;
 
         IIngredientFilter filter = CreateJEI.runtime.getIngredientFilter();
-        if (mode.isBothOr(StockKeeperRequestScreen.SearchSyncMode.SYNC_FROM_JEI) && fromJei) {
+        if (fromJei) {
             previousJEISearchText = filter.getFilterText();
             searchBox.setValue(previousJEISearchText);
-        } else if (mode.isBothOr(StockKeeperRequestScreen.SearchSyncMode.SYNC_FROM_STOCK_KEEPER) && !fromJei) {
+        } else {
             filter.setFilterText(searchBox.getValue());
         }
     }

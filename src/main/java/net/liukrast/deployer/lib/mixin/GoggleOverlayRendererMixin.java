@@ -19,7 +19,7 @@ import net.liukrast.deployer.lib.helper.ClientRegisterHelpers;
 import net.liukrast.deployer.lib.helper.GuiRenderingHelpers;
 import net.liukrast.deployer.lib.helper.client.DeployerGoggleInformation;
 import net.liukrast.deployer.lib.helper.client.DeployerHoveringInformation;
-import net.minecraft.client.DeltaTracker;
+import net.minecraftforge.client.gui.overlay.ForgeGui;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.multiplayer.ClientLevel;
@@ -47,7 +47,7 @@ import java.util.Map;
 /**
  * Allows Blocks and Entities to render the goggle overlay
  * */
-@Mixin(GoggleOverlayRenderer.class)
+@Mixin(value = GoggleOverlayRenderer.class, remap = false)
 public abstract class GoggleOverlayRendererMixin {
 
     @Unique
@@ -61,7 +61,7 @@ public abstract class GoggleOverlayRendererMixin {
     private static Map<Object, Outliner.OutlineEntry> outlines;
 
     @Unique
-    private static boolean deployer$renderOverlaySpecial(GuiGraphics guiGraphics, DeltaTracker deltaTracker) {
+    private static boolean deployer$renderOverlaySpecial(GuiGraphics guiGraphics, float partialTicks) {
         Minecraft mc = Minecraft.getInstance();
         assert mc.gameMode != null;
         if (mc.options.hideGui || mc.gameMode.getPlayerMode() == GameType.SPECTATOR)
@@ -110,12 +110,12 @@ public abstract class GoggleOverlayRendererMixin {
             return false;
         }
 
-        GuiRenderingHelpers.renderHoveringArea(guiGraphics, deployer$hoverTicks4Special, deltaTracker, item, tooltip);
+        GuiRenderingHelpers.renderHoveringArea(guiGraphics, deployer$hoverTicks4Special, partialTicks, item, tooltip);
         return true;
     }
 
     @Unique
-    private static void deployer$renderOverlay4Entities(GuiGraphics guiGraphics, DeltaTracker deltaTracker) {
+    private static void deployer$renderOverlay4Entities(GuiGraphics guiGraphics, float partialTicks) {
         Minecraft mc = Minecraft.getInstance();
         assert mc.gameMode != null;
         if (mc.options.hideGui || mc.gameMode.getPlayerMode() == GameType.SPECTATOR)
@@ -167,7 +167,7 @@ public abstract class GoggleOverlayRendererMixin {
             hoverAddedInformation = hte.addToTooltip(tooltip, isShifting);
 
             if (goggleAddedInformation && !hoverAddedInformation)
-                tooltip.removeLast();
+                tooltip.remove(tooltip.size() - 1);
         }
 
         // break early if goggle or hover returned false when present
@@ -181,17 +181,17 @@ public abstract class GoggleOverlayRendererMixin {
             return;
         }
 
-        GuiRenderingHelpers.renderHoveringArea(guiGraphics, deployer$hoverTicks4Entities, deltaTracker, item, tooltip);
+        GuiRenderingHelpers.renderHoveringArea(guiGraphics, deployer$hoverTicks4Entities, partialTicks, item, tooltip);
     }
 
     @Inject(method = "renderOverlay", at = @At("HEAD"), cancellable = true)
-    private static void renderOverlay(GuiGraphics guiGraphics, DeltaTracker deltaTracker, CallbackInfo ci) {
-        if(deployer$renderOverlaySpecial(guiGraphics, deltaTracker)) ci.cancel();
-        else deployer$renderOverlay4Entities(guiGraphics, deltaTracker);
+    private static void renderOverlay(ForgeGui gui, GuiGraphics guiGraphics, float partialTicks, int width, int height, CallbackInfo ci) {
+        if(deployer$renderOverlaySpecial(guiGraphics, partialTicks)) ci.cancel();
+        else deployer$renderOverlay4Entities(guiGraphics, partialTicks);
     }
 
     @Inject(method = "renderOverlay", at = @At(value = "INVOKE", target = "Ljava/util/ArrayList;<init>()V", shift = At.Shift.AFTER))
-    private static void renderOverlay$1(GuiGraphics guiGraphics, DeltaTracker deltaTracker, CallbackInfo ci, @Local(name = "pos") BlockPos pos, @Local(name = "world") ClientLevel world, @Local(name = "hasGoggleInformation") boolean hasGoggleInformation, @Local(name = "item") LocalRef<ItemStack> item, @Local(name = "isShifting") boolean isShifting) {
+    private static void renderOverlay$1(ForgeGui gui, GuiGraphics guiGraphics, float partialTicks, int width, int height, CallbackInfo ci, @Local(name = "pos") BlockPos pos, @Local(name = "world") ClientLevel world, @Local(name = "hasGoggleInformation") boolean hasGoggleInformation, @Local(name = "item") LocalRef<ItemStack> item, @Local(name = "isShifting") boolean isShifting) {
         if(!hasGoggleInformation && world.getBlockState(pos).getBlock() instanceof DeployerGoggleInformation info)
             item.set(info.getIcon(isShifting));
     }
@@ -200,7 +200,7 @@ public abstract class GoggleOverlayRendererMixin {
     @Definition(id = "IDisplayAssemblyExceptions", type = IDisplayAssemblyExceptions.class)
     @Expression("be instanceof IDisplayAssemblyExceptions")
     @Inject(method = "renderOverlay", at = @At("MIXINEXTRAS:EXPRESSION"))
-    private static void renderOverlay$2(GuiGraphics guiGraphics, DeltaTracker deltaTracker, CallbackInfo ci, @Local(name = "pos") BlockPos pos, @Local(name = "world") ClientLevel world, @Local(name = "isShifting") boolean isShifting, @Local(name = "goggleAddedInformation") LocalBooleanRef goggleAddedInformation, @Local(name = "tooltip") List<Component> tooltip, @Local(name = "wearingGoggles") boolean wearingGoggles) {
+    private static void renderOverlay$2(ForgeGui gui, GuiGraphics guiGraphics, float partialTicks, int width, int height, CallbackInfo ci, @Local(name = "pos") BlockPos pos, @Local(name = "world") ClientLevel world, @Local(name = "isShifting") boolean isShifting, @Local(name = "goggleAddedInformation") LocalBooleanRef goggleAddedInformation, @Local(name = "tooltip") List<Component> tooltip, @Local(name = "wearingGoggles") boolean wearingGoggles) {
         if(wearingGoggles && world.getBlockState(pos).getBlock() instanceof DeployerGoggleInformation info)
             goggleAddedInformation.set(goggleAddedInformation.get() || info.addToGoogleTooltip(world, pos, world.getBlockState(pos), tooltip, isShifting));
     }

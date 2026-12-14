@@ -10,7 +10,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
-@Mixin(StockTickerBlockEntity.class)
+@Mixin(value = StockTickerBlockEntity.class, remap = false)
 public interface StockTickerBlockEntityAccessor extends STBEExtension {
     @Accessor("categories")
     List<ItemStack> getCategories();

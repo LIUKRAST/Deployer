@@ -1,32 +1,30 @@
 package net.liukrast.deployer.lib.blockEntity.behaviour.advancedValueSettings;
 
+import net.minecraft.network.FriendlyByteBuf;
+import net.liukrast.deployer.lib.network.codec.StreamCodecs;
 import com.simibubi.create.AllKeys;
 import com.simibubi.create.foundation.blockEntity.SmartBlockEntity;
 import com.simibubi.create.foundation.blockEntity.behaviour.BlockEntityBehaviour;
-import com.simibubi.create.foundation.networking.BlockEntityConfigurationPacket;
-import io.netty.buffer.ByteBuf;
-import net.createmod.catnip.codecs.stream.CatnipLargerStreamCodecs;
-import net.createmod.catnip.codecs.stream.CatnipStreamCodecBuilders;
-import net.createmod.catnip.codecs.stream.CatnipStreamCodecs;
+import net.liukrast.deployer.lib.network.BlockEntityConfigurationPacket;
 import net.liukrast.deployer.lib.mixin.accessors.ValueSettingsPacketAccessor;
 import net.liukrast.deployer.lib.registry.DeployerPackets;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.network.codec.ByteBufCodecs;
-import net.minecraft.network.codec.StreamCodec;
+import net.liukrast.deployer.lib.network.codec.ByteBufCodecs;
+import net.liukrast.deployer.lib.network.codec.StreamCodec;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.phys.BlockHitResult;
 import org.jetbrains.annotations.Nullable;
 
 public class AdvancedValueSettingsPacket extends BlockEntityConfigurationPacket<SmartBlockEntity> {
-    public static final StreamCodec<ByteBuf, AdvancedValueSettingsPacket> STREAM_CODEC = CatnipLargerStreamCodecs.composite(
-            BlockPos.STREAM_CODEC, p -> p.pos,
+    public static final StreamCodec<FriendlyByteBuf, AdvancedValueSettingsPacket> STREAM_CODEC = StreamCodec.composite(
+            StreamCodecs.BLOCK_POS, p -> p.pos,
             ByteBufCodecs.VAR_INT, p -> p.row,
             ByteBufCodecs.DOUBLE, p -> p.value,
-            CatnipStreamCodecBuilders.nullable(CatnipStreamCodecs.HAND), p -> p.interactHand,
-            CatnipStreamCodecBuilders.nullable(CatnipStreamCodecs.BLOCK_HIT_RESULT), p -> p.hitResult,
-            Direction.STREAM_CODEC, p -> p.side,
+            ByteBufCodecs.nullable(StreamCodecs.HAND), p -> p.interactHand,
+            ByteBufCodecs.nullable(StreamCodecs.BLOCK_HIT_RESULT), p -> p.hitResult,
+            StreamCodecs.DIRECTION, p -> p.side,
             ByteBufCodecs.BOOL, p -> p.ctrlDown,
             ByteBufCodecs.VAR_INT, p -> p.behaviourIndex,
             AdvancedValueSettingsPacket::new

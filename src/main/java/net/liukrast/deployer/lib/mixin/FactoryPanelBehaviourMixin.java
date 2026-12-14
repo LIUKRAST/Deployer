@@ -26,7 +26,8 @@ import com.simibubi.create.foundation.blockEntity.SmartBlockEntity;
 import com.simibubi.create.foundation.blockEntity.behaviour.ValueBoxTransform;
 import com.simibubi.create.foundation.blockEntity.behaviour.filtering.FilteringBehaviour;
 import com.simibubi.create.foundation.utility.CreateLang;
-import net.createmod.catnip.codecs.CatnipCodecUtils;
+import net.createmod.catnip.nbt.NBTHelper;
+import net.minecraft.nbt.Tag;
 import net.liukrast.deployer.lib.blockEntity.behaviour.advancedValueSettings.AdvancedValueSettingsBehaviour;
 import net.liukrast.deployer.lib.blockEntity.behaviour.advancedValueSettings.RowData;
 import net.liukrast.deployer.lib.logistics.IPromiseVisuals;
@@ -40,7 +41,6 @@ import net.liukrast.deployer.lib.mixinExtensions.FPBExtension;
 import net.liukrast.deployer.lib.mixinExtensions.FPCExtension;
 import net.liukrast.deployer.lib.registry.DeployerPanelConnections;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
@@ -60,7 +60,7 @@ import javax.annotation.Nullable;
 import java.util.*;
 import java.util.function.Supplier;
 
-@Mixin(FactoryPanelBehaviour.class)
+@Mixin(value = FactoryPanelBehaviour.class, remap = false)
 public abstract class FactoryPanelBehaviourMixin extends FilteringBehaviour implements FPBExtension, ProvidesConnection, IPromiseVisuals, AdvancedValueSettingsBehaviour {
     //region Unique values
     @Unique private final Map<BlockPos, FactoryPanelConnection> deployer$targetedByExtra = new LinkedHashMap<>();
@@ -176,7 +176,7 @@ public abstract class FactoryPanelBehaviourMixin extends FilteringBehaviour impl
     }
 
     // Skips the default tick functions from the factory gauge
-    @Inject(method = "tick", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/level/Level;isClientSide()Z"), cancellable = true)
+    @Inject(method = "tick", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/level/Level;isClientSide()Z", remap = true), cancellable = true)
     private void deployer$skipVanillaTickForCustomPanels(CallbackInfo ci) {
         if(FactoryPanelBehaviour.class.cast(this) instanceof AbstractPanelBehaviour) ci.cancel();
     }
@@ -315,16 +315,18 @@ public abstract class FactoryPanelBehaviourMixin extends FilteringBehaviour impl
     }
 
     /* DATA */
-    @Inject(method = "write", at = @At(value = "INVOKE", target = "Lnet/minecraft/nbt/CompoundTag;putUUID(Ljava/lang/String;Ljava/util/UUID;)V"))
-    private void deployer$writeExtraTargets(CompoundTag nbt, HolderLookup.Provider registries, boolean clientPacket, CallbackInfo ci, @Local(name = "panelTag") CompoundTag panelTag) {
-        panelTag.put("TargetedByExtra", CatnipCodecUtils.encode(Codec.list(FactoryPanelConnection.CODEC), new ArrayList<>(deployer$targetedByExtra.values())).orElseThrow());
+    @Inject(method = "write", at = @At(value = "INVOKE", target = "Lnet/minecraft/nbt/CompoundTag;putUUID(Ljava/lang/String;Ljava/util/UUID;)V", remap = true))
+    private void deployer$writeExtraTargets(CompoundTag nbt, boolean clientPacket, CallbackInfo ci, @Local(name = "panelTag") CompoundTag panelTag) {
+        panelTag.put("TargetedByExtra", NBTHelper.writeCompoundList(deployer$targetedByExtra.values(), FactoryPanelConnection::write));
     }
 
     @Inject(method = "read", at = @At(value = "INVOKE", target = "Ljava/util/Map;clear()V"))
-    private void deployer$readExtraTargets(CompoundTag nbt, HolderLookup.Provider registries, boolean clientPacket, CallbackInfo ci, @Local(name = "panelTag") CompoundTag panelTag) {
+    private void deployer$readExtraTargets(CompoundTag nbt, boolean clientPacket, CallbackInfo ci, @Local(name = "panelTag") CompoundTag panelTag) {
         deployer$targetedByExtra.clear();
-        CatnipCodecUtils.decode(Codec.list(FactoryPanelConnection.CODEC), panelTag.get("TargetedByExtra")).orElse(List.of())
-                .forEach(c -> deployer$targetedByExtra.put(c.from.pos(), c));
+        NBTHelper.iterateCompoundList(panelTag.getList("TargetedByExtra", Tag.TAG_COMPOUND), c -> {
+            FactoryPanelConnection connection = FactoryPanelConnection.read(c);
+            deployer$targetedByExtra.put(connection.from.pos(), connection);
+        });
     }
 
     /* ADDING/REMOVING CONNECTIONS */
@@ -403,7 +405,7 @@ public abstract class FactoryPanelBehaviourMixin extends FilteringBehaviour impl
             ((FPCExtension)conn).deployer$setLinkMode(DeployerPanelConnections.REDSTONE.get());
         else if(link.isOutput()) {
             var derived = AbstractPanelBehaviour.redstoneLinkModes(this);
-            if(!derived.isEmpty()) ((FPCExtension)conn).deployer$setLinkMode(derived.getFirst());
+            if(!derived.isEmpty()) ((FPCExtension)conn).deployer$setLinkMode(derived.get(0));
         }
         if(FactoryPanelBehaviour.class.cast(this) instanceof AbstractPanelBehaviour apb)
             apb.onConnectionAdded(conn);

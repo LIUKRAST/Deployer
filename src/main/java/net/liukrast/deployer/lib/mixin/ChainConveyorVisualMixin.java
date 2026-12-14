@@ -29,7 +29,7 @@ import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
 
-@Mixin(ChainConveyorVisual.class)
+@Mixin(value = ChainConveyorVisual.class, remap = false)
 public abstract class ChainConveyorVisualMixin extends SingleAxisRotatingVisual<ChainConveyorBlockEntity> implements SimpleDynamicVisual, SimpleTickableVisual {
 
     @Unique

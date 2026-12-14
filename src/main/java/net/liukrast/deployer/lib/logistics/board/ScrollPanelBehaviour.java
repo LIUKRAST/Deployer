@@ -3,7 +3,6 @@ package net.liukrast.deployer.lib.logistics.board;
 import com.simibubi.create.content.logistics.factoryBoard.FactoryPanelBlock;
 import com.simibubi.create.content.logistics.factoryBoard.FactoryPanelBlockEntity;
 import com.simibubi.create.foundation.blockEntity.behaviour.ValueSettingsBoard;
-import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.Mth;
@@ -66,16 +65,15 @@ public abstract class ScrollPanelBehaviour extends AbstractPanelBehaviour {
      * Saves the panel's scroll value to NBT.
      *
      * @param nbt the NBT tag to write to
-     * @param registries holder registries
      * @param clientPacket whether this writing is for a client packet
      */
     @Override
-    public void easyWrite(CompoundTag nbt, HolderLookup.Provider registries, boolean clientPacket) {
+    public void easyWrite(CompoundTag nbt, boolean clientPacket) {
         nbt.putInt("ScrollValue", value);
     }
 
     @Override
-    public void easyWriteSafe(CompoundTag nbt, HolderLookup.Provider registries) {
+    public void easyWriteSafe(CompoundTag nbt) {
         nbt.putInt("ScrollValue", value);
     }
 
@@ -83,11 +81,10 @@ public abstract class ScrollPanelBehaviour extends AbstractPanelBehaviour {
      * Reads the panel's scroll value from NBT.
      *
      * @param nbt the NBT tag to read from
-     * @param registries holder registries
      * @param clientPacket whether this read is from a client packet
      */
     @Override
-    public void easyRead(CompoundTag nbt, HolderLookup.Provider registries, boolean clientPacket) {
+    public void easyRead(CompoundTag nbt, boolean clientPacket) {
         value = nbt.getInt("ScrollValue");
     }
 

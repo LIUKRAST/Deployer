@@ -2,12 +2,11 @@ package net.liukrast.deployer.lib.mixin;
 
 import com.llamalad7.mixinextras.injector.ModifyReturnValue;
 import com.simibubi.create.content.logistics.packagerLink.RequestPromiseQueue;
-import net.createmod.catnip.codecs.CatnipCodecUtils;
+import net.liukrast.deployer.lib.helper.CodecUtils;
 import net.liukrast.deployer.lib.logistics.packager.StockInventoryType;
 import net.liukrast.deployer.lib.logistics.packagerLink.GenericRequestPromise;
 import net.liukrast.deployer.lib.mixinExtensions.RPQExtension;
 import net.liukrast.deployer.lib.registry.DeployerRegistries;
-import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.Tag;
@@ -22,7 +21,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 import java.util.*;
 
 // Priority above 1000: applied after Create Factory Logistics, which overwrites some of these methods
-@Mixin(value = RequestPromiseQueue.class, priority = 1100)
+@Mixin(value = RequestPromiseQueue.class, priority = 1100, remap = false)
 public class RequestPromiseQueueMixin implements RPQExtension {
 
     @Shadow private Runnable onChanged;
@@ -120,25 +119,25 @@ public class RequestPromiseQueueMixin implements RPQExtension {
     }
 
     @Inject(method = "write", at = @At("RETURN"))
-    private void write(HolderLookup.Provider registries, CallbackInfoReturnable<CompoundTag> cir) {
+    private void write(CallbackInfoReturnable<CompoundTag> cir) {
         var tag = cir.getReturnValue();
         var special = new CompoundTag();
         for(var type : DeployerRegistries.STOCK_INVENTORY)
             //noinspection DataFlowIssue
-            special.put(DeployerRegistries.STOCK_INVENTORY.getKey(type).toString(), deployer$writeSingle(type, registries));
+            special.put(DeployerRegistries.STOCK_INVENTORY.getKey(type).toString(), deployer$writeSingle(type));
         tag.put("deployer$ExtraLists", special);
     }
 
     @Unique
-    private <K,V,H> ListTag deployer$writeSingle(StockInventoryType<K,V,H> type, HolderLookup.Provider registries) {
+    private <K,V,H> ListTag deployer$writeSingle(StockInventoryType<K,V,H> type) {
         ListTag tagList = new ListTag();
         for(GenericRequestPromise<V> promise : deployer$flatten(type, false))
-            tagList.add(CatnipCodecUtils.encode(type.networkHandler().requestCodec(), registries, promise).orElseThrow());
+            tagList.add(CodecUtils.encode(type.networkHandler().requestCodec(), promise).orElseThrow());
         return tagList;
     }
 
     @Inject(method = "read", at = @At("RETURN"))
-    private static void read(CompoundTag tag, HolderLookup.Provider registries, Runnable onChanged, CallbackInfoReturnable<RequestPromiseQueue> cir) {
+    private static void read(CompoundTag tag, Runnable onChanged, CallbackInfoReturnable<RequestPromiseQueue> cir) {
         var special = tag.getCompound("deployer$ExtraLists");
         RPQExtension result = (RPQExtension) cir.getReturnValue();
         for(var type : DeployerRegistries.STOCK_INVENTORY) {
@@ -150,7 +149,7 @@ public class RequestPromiseQueueMixin implements RPQExtension {
     @Unique
     private static <K,V,H> void deployer$readSingle(StockInventoryType<K,V,H> type, ListTag tagList, RPQExtension output) {
         for(Tag tag : tagList) {
-            var elem = CatnipCodecUtils.decode(type.networkHandler().requestCodec(), tag).orElseThrow();
+            var elem = CodecUtils.decode(type.networkHandler().requestCodec(), tag).orElseThrow();
             output.deployer$add(type, elem);
         }
     }

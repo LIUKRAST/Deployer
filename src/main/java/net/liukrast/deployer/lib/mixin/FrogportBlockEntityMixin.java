@@ -14,7 +14,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 
-@Mixin(FrogportBlockEntity.class)
+@Mixin(value = FrogportBlockEntity.class, remap = false)
 public abstract class FrogportBlockEntityMixin extends PackagePortBlockEntity {
     public FrogportBlockEntityMixin(BlockEntityType<?> type, BlockPos pos, BlockState state) {
         super(type, pos, state);

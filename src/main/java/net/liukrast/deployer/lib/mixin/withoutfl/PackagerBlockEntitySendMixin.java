@@ -14,7 +14,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 import java.util.List;
 
-@Mixin(PackagerBlockEntity.class)
+@Mixin(value = PackagerBlockEntity.class, remap = false)
 public class PackagerBlockEntitySendMixin {
     @Inject(
             method = "attemptToSend",
@@ -26,6 +26,6 @@ public class PackagerBlockEntitySendMixin {
     private void deployer$flagMixedOrderBox(List<PackagingRequest> queuedRequests, CallbackInfo ci, @Local(name = "createdBox") ItemStack createdBox, @Local(name = "nextRequest") PackagingRequest nextRequest) {
         //noinspection DataFlowIssue
         if(!PRExtension.class.cast(nextRequest).deployer$isFlagged()) return;
-        createdBox.set(DeployerDataComponentTypes.ORDER_STOCK_TYPE_DATA.get(), new OrderStockTypeData(0, false));
+        DeployerDataComponentTypes.ORDER_STOCK_TYPE_DATA.set(createdBox, new OrderStockTypeData(0, false));
     }
 }

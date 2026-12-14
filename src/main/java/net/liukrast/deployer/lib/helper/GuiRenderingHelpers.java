@@ -12,7 +12,6 @@ import net.createmod.catnip.gui.element.BoxElement;
 import net.createmod.catnip.gui.element.GuiGameElement;
 import net.createmod.catnip.theme.Color;
 import net.minecraft.ChatFormatting;
-import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.MouseHandler;
 import net.minecraft.client.gui.Font;
@@ -30,9 +29,8 @@ import net.minecraft.world.inventory.InventoryMenu;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.level.material.Fluid;
-import net.neoforged.neoforge.client.ClientTooltipFlag;
-import net.neoforged.neoforge.client.extensions.common.IClientFluidTypeExtensions;
-import net.neoforged.neoforge.fluids.FluidStack;
+import net.minecraftforge.client.extensions.common.IClientFluidTypeExtensions;
+import net.minecraftforge.fluids.FluidStack;
 import org.joml.Matrix4f;
 
 import java.util.ArrayList;
@@ -48,7 +46,7 @@ public class GuiRenderingHelpers {
     public static final ResourceLocation LOGISTICS_FONT = ResourceLocation.fromNamespaceAndPath("deployer", "logistics");
 
     public static void renderFluidSlot(GuiGraphics graphics, FluidStack stack, int x, int y, int width, int height) {
-        renderFluid(graphics, stack.copyWithAmount(1000), x, y, width, height);
+        renderFluid(graphics, new FluidStack(stack, 1000), x, y, width, height);
         int amount = stack.getAmount();
         if(amount == 1) return;
 
@@ -206,12 +204,13 @@ public class GuiRenderingHelpers {
         RenderSystem.setShader(GameRenderer::getPositionTexShader);
 
         Tesselator tesselator = Tesselator.getInstance();
-        BufferBuilder bufferBuilder = tesselator.begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_TEX);
-        bufferBuilder.addVertex(matrix, xCoord, yCoord + 16, zLevel).setUv(uMin, vMax);
-        bufferBuilder.addVertex(matrix, xCoord + 16 - maskRight, yCoord + 16, zLevel).setUv(uMax, vMax);
-        bufferBuilder.addVertex(matrix, xCoord + 16 - maskRight, yCoord + maskTop, zLevel).setUv(uMax, vMin);
-        bufferBuilder.addVertex(matrix, xCoord, yCoord + maskTop, zLevel).setUv(uMin, vMin);
-        BufferUploader.drawWithShader(bufferBuilder.buildOrThrow());
+        BufferBuilder bufferBuilder = tesselator.getBuilder();
+        bufferBuilder.begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_TEX);
+        bufferBuilder.vertex(matrix, xCoord, yCoord + 16, zLevel).uv(uMin, vMax).endVertex();
+        bufferBuilder.vertex(matrix, xCoord + 16 - maskRight, yCoord + 16, zLevel).uv(uMax, vMax).endVertex();
+        bufferBuilder.vertex(matrix, xCoord + 16 - maskRight, yCoord + maskTop, zLevel).uv(uMax, vMin).endVertex();
+        bufferBuilder.vertex(matrix, xCoord, yCoord + maskTop, zLevel).uv(uMin, vMin).endVertex();
+        tesselator.end();
     }
 
     /**
@@ -228,8 +227,8 @@ public class GuiRenderingHelpers {
      */
     public static void renderTooltip(GuiGraphics graphics, FluidStack stack, int mouseX, int mouseY, Font font) {
         List<Component> tooltip = new ArrayList<>();
-        tooltip.add(stack.getHoverName());
-        var flag = ClientTooltipFlag.of(Minecraft.getInstance().options.advancedItemTooltips ? TooltipFlag.Default.ADVANCED : TooltipFlag.Default.NORMAL);
+        tooltip.add(stack.getDisplayName());
+        var flag = Minecraft.getInstance().options.advancedItemTooltips ? TooltipFlag.Default.ADVANCED : TooltipFlag.Default.NORMAL;
 
         if (flag.isAdvanced()) {
             ResourceLocation id = BuiltInRegistries.FLUID.getKey(stack.getFluid());
@@ -243,7 +242,7 @@ public class GuiRenderingHelpers {
         graphics.renderTooltip(font, tooltip,Optional.empty(), mouseX, mouseY);
     }
 
-    public static void renderHoveringArea(GuiGraphics graphics, int hoverTicks, DeltaTracker deltaTracker, ItemStack icon, List<Component> tooltip) {
+    public static void renderHoveringArea(GuiGraphics graphics, int hoverTicks, float partialTicks, ItemStack icon, List<Component> tooltip) {
         var mc = Minecraft.getInstance();
         PoseStack poseStack = graphics.pose();
         poseStack.pushPose();
@@ -271,7 +270,7 @@ public class GuiRenderingHelpers {
         posX = Math.min(posX, width - tooltipTextWidth - 20);
         posY = Math.min(posY, height - tooltipHeight - 20);
 
-        float fade = Mth.clamp((hoverTicks + deltaTracker.getGameTimeDeltaPartialTick(false)) / 24f, 0, 1);
+        float fade = Mth.clamp((hoverTicks + partialTicks) / 24f, 0, 1);
         Boolean useCustom = cfg.overlayCustomColor.get();
         Color colorBackground = useCustom ? new Color(cfg.overlayBackgroundColor.get())
                 : BoxElement.COLOR_VANILLA_BACKGROUND.scaleAlpha(.75f);

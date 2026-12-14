@@ -60,7 +60,7 @@ public abstract class OutputSlot<V, A extends AbstractPanelBehaviour> extends Ga
     public abstract int scrollAmount(boolean ctrlDown, boolean shiftDown, boolean altDown);
 
     @Override
-    public int mouseScrolled(double mouseX, double mouseY, double scrollX, double scrollY, boolean ctrlDown, boolean shiftDown, boolean altDown, int count) {
+    public int mouseScrolled(double mouseX, double mouseY, double scrollY, boolean ctrlDown, boolean shiftDown, boolean altDown, int count) {
         int delta = (int)(Math.signum(scrollY) * scrollAmount(ctrlDown, shiftDown, altDown));
         if(delta > 0) return (Integer.MAX_VALUE - count < delta) ? Integer.MAX_VALUE : count + delta;
         else return Math.max(count + delta, 1);

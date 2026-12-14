@@ -57,7 +57,7 @@ public class RequesterTabScreen<V> extends Screen implements ProvidesOrder<V>, T
     }
 
     @Override
-    public void renderBackground(@NotNull GuiGraphics guiGraphics, int mouseX, int mouseY, float partialTick) {}
+    public void renderBackground(@NotNull GuiGraphics guiGraphics) {}
 
     public void quickMoveItemEvent(ItemStack stack) {
 
