@@ -59,6 +59,13 @@ Deployer is a create library for addon-developers to simplify logistics
   </tr>
 </table>
 
+## Fluid associations
+Filters find the fluid of an item by emptying it, so fluids without a bucket or bottle cannot be picked in Smart Fluid Pipes, Fluid Gauges and other fluid filters. A datapack can link an item to a fluid, for filters only (nothing is drained or filled), with a file `data/<namespace>/deployer/fluid_association/<name>.json`:
+```json
+{ "item": "brewinandchewin:unripe_flaxen_cheese_wheel", "fluid": "brewinandchewin:flaxen_cheese" }
+```
+Items that already contain a fluid keep it. Links to items or fluids that are not installed are skipped. Changes apply when the world is loaded again, not with `/reload`.
+
 ## Optimization and fix
 We also include a bunch of fixes and optimizations, and we want to focus the second part of this API on that, improving some useless and expensive algorithms that create for some reason has
 ## Capes

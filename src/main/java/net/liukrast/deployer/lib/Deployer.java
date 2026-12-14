@@ -3,6 +3,8 @@ package net.liukrast.deployer.lib;
 import net.liukrast.deployer.lib.compat.sable.SableCompat;
 import net.liukrast.deployer.lib.helper.Constants;
 import net.liukrast.deployer.lib.logistics.board.PanelUpdateQueue;
+import net.liukrast.deployer.lib.logistics.fluid.FluidAssociation;
+import net.liukrast.deployer.lib.logistics.fluid.FluidAssociations;
 import net.liukrast.deployer.lib.registry.*;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.bus.api.SubscribeEvent;
@@ -12,6 +14,7 @@ import net.neoforged.fml.common.Mod;
 import net.neoforged.fml.config.ModConfig;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.level.LevelEvent;
+import net.neoforged.neoforge.registries.DataPackRegistryEvent;
 import net.neoforged.neoforge.registries.NewRegistryEvent;
 
 @Mod("deployer")
@@ -28,6 +31,8 @@ public class Deployer {
         NeoForge.EVENT_BUS.addListener(PanelUpdateQueue::levelUnload);
         NeoForge.EVENT_BUS.addListener(PanelUpdateQueue::neighborNotify);
         NeoForge.EVENT_BUS.addListener(PanelUpdateQueue::vanillaGameEvent);
+        bus.addListener(DataPackRegistryEvent.NewRegistry.class, event ->
+                event.dataPackRegistry(FluidAssociations.REGISTRY, FluidAssociation.CODEC, FluidAssociation.CODEC));
         DeployerPanelConnections.register(bus);
         DeployerDataComponentTypes.register(bus);
         DeployerItems.register(bus);

@@ -1,3 +1,4 @@
-Fixes
-- Moving a custom gauge (for example a Fluid Gauge from Repackaged) left a disabled copy of it in its old slot, and a normal gauge placed there later became that custom gauge ([Repackaged#52](https://github.com/LIUKRAST/Repackaged/issues/52)). Slots already affected in existing worlds are fixed when a normal gauge is placed in them
-- Clients kept showing a custom gauge in a slot that the server had turned back into a normal one
+Features
+- Datapacks can link an item to a fluid for filters, so fluids without a bucket (for example the cheeses of Brewin' and Chewin') can be chosen in Smart Fluid Pipes, Fluid Gauges and every other fluid filter ([#28](https://github.com/LIUKRAST/Deployer/issues/28)). Each link is a file `data/<namespace>/deployer/fluid_association/<name>.json`:
+  `{ "item": "brewinandchewin:unripe_flaxen_cheese_wheel", "fluid": "brewinandchewin:flaxen_cheese" }`
+  The item is only used as a filter: nothing is drained or filled. Items that already contain a fluid keep it, and links to items or fluids that are not installed are skipped. Changes apply when the world is loaded again, not with `/reload`

@@ -21,6 +21,7 @@
     "FactoryPanelModelMixin",
     "FactoryPanelRendererMixin",
     "FactoryPanelSupportBehaviourMixin",
+    "FilterItemStackMixin",
     "FilteringRendererMixin",
     "FlowSource$FluidHandlerMixin",
     "FluidPropagatorMixin",
