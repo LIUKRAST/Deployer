@@ -14,7 +14,7 @@ import org.spongepowered.asm.mixin.injection.At;
 @Mixin(value = LogisticallyLinkedClientHandler.class, remap = false)
 public class LogisticallyLinkedClientHandlerMixin {
     @Definition(id = "mainHandItem", local = @Local(type = ItemStack.class, name = "mainHandItem"))
-    @Definition(id = "getItem", method = "Lnet/minecraft/world/item/ItemStack;getItem()Lnet/minecraft/world/item/Item;")
+    @Definition(id = "getItem", method = "Lnet/minecraft/world/item/ItemStack;getItem()Lnet/minecraft/world/item/Item;", remap = true)
     @Definition(id = "LogisticallyLinkedBlockItem", type = LogisticallyLinkedBlockItem.class)
     @Expression("mainHandItem.getItem() instanceof LogisticallyLinkedBlockItem")
     @ModifyExpressionValue(method = "tick", at = @At("MIXINEXTRAS:EXPRESSION"))

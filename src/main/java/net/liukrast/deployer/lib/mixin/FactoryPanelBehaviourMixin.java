@@ -221,7 +221,7 @@ public abstract class FactoryPanelBehaviourMixin extends FilteringBehaviour impl
     }
 
     @Definition(id = "heldItem", local = @Local(type = ItemStack.class, name = "heldItem"))
-    @Definition(id = "getItem", method = "Lnet/minecraft/world/item/ItemStack;getItem()Lnet/minecraft/world/item/Item;")
+    @Definition(id = "getItem", method = "Lnet/minecraft/world/item/ItemStack;getItem()Lnet/minecraft/world/item/Item;", remap = true)
     @Definition(id = "LogisticallyLinkedBlockItem", type = LogisticallyLinkedBlockItem.class)
     @Expression("heldItem.getItem() instanceof LogisticallyLinkedBlockItem")
     @ModifyExpressionValue(method = "onShortInteract", at = @At(value = "MIXINEXTRAS:EXPRESSION"))

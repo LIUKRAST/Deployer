@@ -4,3 +4,6 @@ Features
   The item is only used as a filter: nothing is drained or filled. Items that already contain a fluid keep it, and links to items or fluids that are not installed are skipped. Changes apply when the world is loaded again, not with `/reload`
 - Table Cloth shops sell fluids, energy and any other stock type added with Deployer, alone or together with items. Order them in the Stock Keeper's tabs while holding a Table Cloth (or a Shelf from Create: Tradeworks): the shop shows a package of each, the Stock Keeper checks their stock and sends them when the shopping list is paid, still with items as the price. Shopping lists and encoded Table Cloths and Redstone Requesters list them in their tooltips
 - API: `StockInventoryType#createDisplayStack` (the item shown for a value in the world, by default a package of the type) and `StockInventoryType#describe` (the name and amount shown in tooltips)
+
+Fixes
+- Forge 1.20.1: the game could not start with Deployer outside the development environment, because two mixins looked for `ItemStack#getItem` by its development name ([Repackaged#54](https://github.com/LIUKRAST/Repackaged/issues/54))
