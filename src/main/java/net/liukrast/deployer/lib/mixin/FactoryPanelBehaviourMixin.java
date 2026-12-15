@@ -1,5 +1,6 @@
 package net.liukrast.deployer.lib.mixin;
 
+import net.liukrast.deployer.lib.logistics.board.PanelRelay;
 import com.simibubi.create.Create;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.core.Direction;
@@ -55,6 +56,7 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.ModifyArg;
 import org.spongepowered.asm.mixin.injection.ModifyVariable;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 import javax.annotation.Nullable;
 import java.util.*;
@@ -81,6 +83,14 @@ public abstract class FactoryPanelBehaviourMixin extends FilteringBehaviour impl
 
     public FactoryPanelBehaviourMixin(SmartBlockEntity be, ValueBoxTransform slot) {
         super(be, slot);
+    }
+
+    @Inject(method = "at(Lnet/minecraft/world/level/BlockAndTintGetter;Lcom/simibubi/create/content/logistics/factoryBoard/FactoryPanelConnection;)Lcom/simibubi/create/content/logistics/factoryBoard/FactoryPanelBehaviour;", at = @At("HEAD"), cancellable = true)
+    private static void deployer$followRelays(BlockAndTintGetter world, FactoryPanelConnection connection, CallbackInfoReturnable<FactoryPanelBehaviour> cir) {
+        Object cached = connection.cachedSource.get();
+        if(cached instanceof FactoryPanelBehaviour behaviour && !(behaviour instanceof PanelRelay) && !behaviour.blockEntity.isRemoved()) return;
+        FactoryPanelBehaviour from = FactoryPanelBehaviour.at(world, connection.from);
+        if(from instanceof PanelRelay) cir.setReturnValue(PanelRelay.resolve(from));
     }
 
     //region Implementing methods from interface
