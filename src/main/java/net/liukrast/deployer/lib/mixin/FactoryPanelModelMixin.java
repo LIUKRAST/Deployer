@@ -1,5 +1,7 @@
 package net.liukrast.deployer.lib.mixin;
 
+import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
+import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import com.llamalad7.mixinextras.sugar.Local;
 import com.simibubi.create.content.logistics.factoryBoard.FactoryPanelBehaviour;
 import com.simibubi.create.content.logistics.factoryBoard.FactoryPanelBlock;
@@ -7,15 +9,18 @@ import com.simibubi.create.content.logistics.factoryBoard.FactoryPanelModel;
 import com.simibubi.create.content.logistics.factoryBoard.FactoryPanelPosition;
 import dev.engine_room.flywheel.lib.model.baked.PartialModel;
 import net.liukrast.deployer.lib.logistics.board.AbstractPanelBehaviour;
+import net.minecraft.client.renderer.block.model.BakedQuad;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.BlockAndTintGetter;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.client.model.data.ModelData;
 import net.minecraftforge.client.model.data.ModelProperty;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.ModifyArg;
 import org.spongepowered.asm.mixin.injection.ModifyVariable;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
@@ -43,5 +48,15 @@ public class FactoryPanelModelMixin {
         if(panelModel.get(slot) == null) return original;
         var model1 = panelModel.get(slot).getModel(panelState, panelType);
         return model1 == null ? original : model1;
+    }
+
+    @WrapOperation(method = "addPanel", at = @At(value = "INVOKE", target = "Lcom/simibubi/create/foundation/model/BakedQuadHelper;setNormalXYZ([IILnet/minecraft/world/phys/Vec3;)V"))
+    private void deployer$ponderNormal(int[] vertices, int vertex, Vec3 normal, Operation<Void> original, @Local(argsOnly = true) boolean ponder, @Local(ordinal = 0) Vec3 quadNormal) {
+        original.call(vertices, vertex, ponder ? quadNormal : normal);
+    }
+
+    @ModifyArg(method = "addPanel", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/renderer/block/model/BakedQuad;<init>([IILnet/minecraft/core/Direction;Lnet/minecraft/client/renderer/texture/TextureAtlasSprite;Z)V"), index = 4)
+    private boolean deployer$ponderShade(boolean shade, @Local(argsOnly = true) boolean ponder, @Local BakedQuad bakedQuad) {
+        return ponder ? bakedQuad.isShade() : shade;
     }
 }

@@ -8,3 +8,4 @@ Features
 
 Fixes
 - Forge 1.20.1: the game could not start with Deployer outside the development environment, because two mixins looked for `ItemStack#getItem` by its development name ([Repackaged#54](https://github.com/LIUKRAST/Repackaged/issues/54))
+- Gauges no longer look dark in Ponder scenes, Create's Factory Gauges included
