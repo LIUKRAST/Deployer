@@ -5,3 +5,6 @@ Features
 - Table Cloth shops sell fluids, energy and any other stock type added with Deployer, alone or together with items. Order them in the Stock Keeper's tabs while holding a Table Cloth (or a Shelf from Create: Tradeworks): the shop shows a package of each, the Stock Keeper checks their stock and sends them when the shopping list is paid, still with items as the price. Shopping lists and encoded Table Cloths and Redstone Requesters list them in their tooltips ([Repackaged#47](https://github.com/LIUKRAST/Repackaged/issues/47))
 - API: `PanelRelay`, for panels that only pass a connection on, such as a panel that carries a connection around a corner. A connection that starts at a relay is read from the panel that feeds the relay, so every gauge, Create's Factory Gauges included, sees the real source with its item, network and values
 - API: `StockInventoryType#createDisplayStack` (the item shown for a value in the world, by default a package of the type) and `StockInventoryType#describe` (the name and amount shown in tooltips)
+
+Fixes
+- Gauges no longer look dark in Ponder scenes, Create's Factory Gauges included
