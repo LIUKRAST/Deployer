@@ -13,5 +13,12 @@
   "panel_connection.deployer.numbers": "Numeri",
   "panel_connection.deployer.string": "Testi",
   "panel_connection.deployer.display": "Data di Visualizzazione",
-  "deployer.panel.panels_connected": "Pannelli connessi"
+  "deployer.panel.panels_connected": "Pannelli connessi",
+  "deployer.gui.factory_panel.inputs": "Ingressi",
+  "deployer.gui.factory_panel.inputs_of": "Ingressi di %s",
+  "deployer.gui.factory_panel.name": "Nome",
+  "deployer.gui.factory_panel.rename": "Clicca per rinominare",
+  "deployer.gui.factory_panel.back": "Indietro",
+  "deployer.gui.factory_panel.disconnect_input": "Scollega",
+  "deployer.gui.factory_panel.no_inputs": "Nessun ingresso"
 }

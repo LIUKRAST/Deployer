@@ -12,7 +12,11 @@ import net.createmod.catnip.gui.element.GuiGameElement;
 import net.createmod.catnip.platform.CatnipServices;
 import net.liukrast.deployer.lib.Deployer;
 import net.liukrast.deployer.lib.logistics.board.AbstractPanelBehaviour;
+import net.liukrast.deployer.lib.logistics.board.PanelRenamePacket;
 import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.components.EditBox;
+import net.minecraft.client.gui.components.Tooltip;
+import org.lwjgl.glfw.GLFW;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import org.jetbrains.annotations.ApiStatus;
@@ -42,6 +46,8 @@ public class BasicPanelScreen<T extends AbstractPanelBehaviour> extends Abstract
      * Whether a reset should be sent to the server when the screen closes.
      */
     private boolean sendReset;
+    protected EditBox nameBox;
+    private String initialName;
 
     /**
      * Constructs a new screen for the given panel behavior.
@@ -106,7 +112,8 @@ public class BasicPanelScreen<T extends AbstractPanelBehaviour> extends Abstract
      */
     @Override
     protected void init() {
-        setWindowSize(getWindowWidth() + 106, getWindowHeight() + 46);
+        int leftButtons = (canConnect ? 2 : 0) + (canMove ? 1 : 0);
+        setWindowSize(Math.max(getWindowWidth() + 106, 9 + 22 * leftButtons + 53), getWindowHeight() + 46);
         int sizeX = windowWidth;
         int sizeY = windowHeight;
         super.init();
@@ -131,8 +138,9 @@ public class BasicPanelScreen<T extends AbstractPanelBehaviour> extends Abstract
                 .component());
         addRenderableWidget(deleteButton);
 
+        int leftX = x + 7;
         if(canConnect) {
-            IconButton newInputButton = new IconButton(x + 7, y + sizeY - 24, AllIcons.I_ADD);
+            IconButton newInputButton = new IconButton(leftX, y + sizeY - 24, AllIcons.I_ADD);
             newInputButton.withCallback(() -> {
                 FactoryPanelConnectionHandler.startConnection(behaviour);
                 minecraft.setScreen(null);
@@ -140,11 +148,20 @@ public class BasicPanelScreen<T extends AbstractPanelBehaviour> extends Abstract
             newInputButton.setToolTip(CreateLang.translate("gui.factory_panel.connect_input")
                     .component());
             addRenderableWidget(newInputButton);
+            leftX += 22;
+
+            IconButton inputsButton = new IconButton(leftX, y + sizeY - 24, AllIcons.I_VIEW_SCHEDULE);
+            inputsButton.withCallback(() -> {
+                sendName();
+                minecraft.setScreen(new PanelInputsScreen(behaviour));
+            });
+            inputsButton.setToolTip(Component.translatable("deployer.gui.factory_panel.inputs"));
+            addRenderableWidget(inputsButton);
+            leftX += 22;
         }
 
         if(canMove) {
-            int moveX = canConnect ? (x + 29) : (x + 7);
-            IconButton relocateButton = new IconButton(moveX, y + sizeY - 24, AllIcons.I_MOVE_GAUGE);
+            IconButton relocateButton = new IconButton(leftX, y + sizeY - 24, AllIcons.I_MOVE_GAUGE);
             relocateButton.withCallback(() -> {
                 FactoryPanelConnectionHandler.startRelocating(behaviour);
                 minecraft.setScreen(null);
@@ -153,6 +170,41 @@ public class BasicPanelScreen<T extends AbstractPanelBehaviour> extends Abstract
                     .component());
             addRenderableWidget(relocateButton);
         }
+
+        String current = nameBox != null ? nameBox.getValue() : behaviour.getCustomName();
+        if(initialName == null) initialName = behaviour.getCustomName();
+        nameBox = new EditBox(font, x, y + 4, 0, 10, Component.translatable("deployer.gui.factory_panel.name"));
+        nameBox.setBordered(false);
+        nameBox.setMaxLength(AbstractPanelBehaviour.MAX_NAME_LENGTH);
+        nameBox.setTextColor(0x3D3C48);
+        nameBox.setTextShadow(false);
+        nameBox.setHint(title.copy().withColor(0x3D3C48));
+        nameBox.setValue(current);
+        nameBox.setTooltip(Tooltip.create(Component.translatable("deployer.gui.factory_panel.rename")));
+        nameBox.setResponder(value -> layoutNameBox());
+        layoutNameBox();
+        addRenderableWidget(nameBox);
+    }
+
+    private void layoutNameBox() {
+        String shown = nameBox.getValue().isEmpty() ? title.getString() : nameBox.getValue();
+        int width = Math.min(font.width(shown) + 8, windowWidth - 40);
+        nameBox.setWidth(width);
+        nameBox.setX(guiLeft + (windowWidth - width) / 2);
+    }
+
+    @Override
+    public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
+        if(nameBox != null && nameBox.isFocused()) {
+            if(keyCode == GLFW.GLFW_KEY_ENTER || keyCode == GLFW.GLFW_KEY_KP_ENTER) {
+                nameBox.setFocused(false);
+                setFocused(null);
+                return true;
+            }
+            if(keyCode != GLFW.GLFW_KEY_ESCAPE)
+                return nameBox.keyPressed(keyCode, scanCode, modifiers) || nameBox.canConsumeInput();
+        }
+        return super.keyPressed(keyCode, scanCode, modifiers);
     }
 
     /**
@@ -177,16 +229,21 @@ public class BasicPanelScreen<T extends AbstractPanelBehaviour> extends Abstract
         int x = guiLeft;
         int y = guiTop;
         ResourceLocation bg = getBackgroundTexture();
-        graphics.drawCenteredString(font, title, x + windowWidth / 2, y + 4, 0x3D3C48);
 
         graphics.blit(bg, x, y, 0, 0, 53, 16);
         graphics.blit(bg, x + windowWidth - 53, y, 139, 0, 53, 16);
 
-        int numLeftButtons = (canConnect ? 1 : 0) + (canMove ? 1 : 0);
-        int footerLeftV = numLeftButtons == 2 ? 56 : (numLeftButtons == 1 ? 90 : 124);
-        int footerLeftWidth = numLeftButtons == 2 ? 53 : 31;
+        int numLeftButtons = (canConnect ? 2 : 0) + (canMove ? 1 : 0);
+        int footerLeftV = numLeftButtons >= 2 ? 56 : (numLeftButtons == 1 ? 90 : 124);
+        int footerLeftWidth = numLeftButtons == 0 ? 31 : 9 + 22 * numLeftButtons;
 
-        graphics.blit(bg, x, y + windowHeight - 31, 0, footerLeftV, footerLeftWidth, 32);
+        if(numLeftButtons > 2) {
+            graphics.blit(bg, x, y + windowHeight - 31, 0, 56, 31, 32);
+            for(int extra = 0; extra < numLeftButtons - 2; extra++)
+                graphics.blit(bg, x + 31 + extra * 22, y + windowHeight - 31, 9, 56, 22, 32);
+            graphics.blit(bg, x + footerLeftWidth - 22, y + windowHeight - 31, 31, 56, 22, 32);
+        } else
+            graphics.blit(bg, x, y + windowHeight - 31, 0, footerLeftV, footerLeftWidth, 32);
         graphics.blit(bg, x + windowWidth - 53, y + windowHeight - 31, 139, 56, 61, 32);
 
         if (windowWidth > 106) {
@@ -261,6 +318,7 @@ public class BasicPanelScreen<T extends AbstractPanelBehaviour> extends Abstract
      */
     @Override
     public void removed() {
+        sendName();
         sendIt(null);
         super.removed();
     }
@@ -270,6 +328,15 @@ public class BasicPanelScreen<T extends AbstractPanelBehaviour> extends Abstract
      *
      * @param toRemove optional panel position to remove
      */
+    private void sendName() {
+        if(nameBox == null) return;
+        String name = nameBox.getValue().strip();
+        if(name.equals(initialName)) return;
+        initialName = name;
+        behaviour.setCustomName(name);
+        CatnipServices.NETWORK.sendToServer(new PanelRenamePacket(behaviour.getPanelPosition(), name));
+    }
+
     private void sendIt(@SuppressWarnings("SameParameterValue") @Nullable FactoryPanelPosition toRemove) {
         FactoryPanelPosition pos = behaviour.getPanelPosition();
         FactoryPanelConfigurationPacket packet = new FactoryPanelConfigurationPacket(

@@ -48,7 +48,10 @@ public class ScrollPanelRenderer {
             return;
 
         List<MutableComponent> tip = new ArrayList<>();
+        if (behaviour.hasCustomName())
+            tip.add(behaviour.getPanelName().copy());
         tip.add(scroll.label.copy());
+        behaviour.addHoverInformation(tip);
         tip.add(CreateLang.translateDirect("gui.value_settings.hold_to_edit"));
         CreateClient.VALUE_SETTINGS_HANDLER.showHoverTip(tip);
     }

@@ -73,6 +73,8 @@ public abstract class AbstractPanelBehaviour extends FactoryPanelBehaviour imple
     // region Private attributes & static values
     private final PanelType<?> type;
     private final HashMap<String, InteractionData> interactions = new HashMap<>();
+    private String customName = "";
+    public static final int MAX_NAME_LENGTH = 32;
 
     protected static final int WAITING = ConnectionLine.pack(0xffd541, false, true);
     protected static final int DISABLED = ConnectionLine.pack(0x888898, false, false);
@@ -546,6 +548,25 @@ public abstract class AbstractPanelBehaviour extends FactoryPanelBehaviour imple
         return Component.empty();
     }
 
+    public String getCustomName() {
+        return customName;
+    }
+
+    public boolean hasCustomName() {
+        return !customName.isBlank();
+    }
+
+    public void setCustomName(String name) {
+        String trimmed = name == null ? "" : name.strip();
+        customName = trimmed.length() > MAX_NAME_LENGTH ? trimmed.substring(0, MAX_NAME_LENGTH) : trimmed;
+    }
+
+    public Component getPanelName() {
+        return hasCustomName() ? Component.literal(customName) : getDisplayName();
+    }
+
+    public void addHoverInformation(List<MutableComponent> tooltip) {}
+
     /**
      * Defines the items required to build or maintain this panel behavior.
      *
@@ -669,8 +690,11 @@ public abstract class AbstractPanelBehaviour extends FactoryPanelBehaviour imple
 
         String slotKey = CreateLang.asId(slot.name());
         active = nbt.contains(slotKey);
-        if (active)
-            easyRead(nbt.getCompound(slotKey), registries, clientPacket);
+        if (active) {
+            CompoundTag panelTag = nbt.getCompound(slotKey);
+            customName = panelTag.getString("CustomName");
+            easyRead(panelTag, registries, clientPacket);
+        }
     }
 
     /**
@@ -685,6 +709,8 @@ public abstract class AbstractPanelBehaviour extends FactoryPanelBehaviour imple
             return;
 
         CompoundTag panelTag = new CompoundTag();
+        if (hasCustomName())
+            panelTag.putString("CustomName", customName);
         easyWriteSafe(panelTag, registries);
         nbt.put(CreateLang.asId(slot.name()), panelTag);
     }
@@ -714,6 +740,8 @@ public abstract class AbstractPanelBehaviour extends FactoryPanelBehaviour imple
         panelTag.put("TargetedBy", CatnipCodecUtils.encode(Codec.list(FactoryPanelConnection.CODEC), new ArrayList<>(targetedBy.values())).orElseThrow());
         panelTag.put("TargetedByLinks", CatnipCodecUtils.encode(Codec.list(FactoryPanelConnection.CODEC), new ArrayList<>(targetedByLinks.values())).orElseThrow());
         panelTag.put("TargetedByExtra", CatnipCodecUtils.encode(Codec.list(FactoryPanelConnection.CODEC), new ArrayList<>(getTargetedByExtra().values())).orElseThrow());
+        if (hasCustomName())
+            panelTag.putString("CustomName", customName);
         easyWrite(panelTag, registries, clientPacket);
         nbt.put(CreateLang.asId(slot.name()), panelTag);
     }

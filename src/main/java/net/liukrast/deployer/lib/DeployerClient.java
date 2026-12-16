@@ -9,6 +9,7 @@ import net.createmod.catnip.platform.CatnipServices;
 import net.liukrast.deployer.lib.helper.ClientRegisterHelpers;
 import net.liukrast.deployer.lib.logistics.board.connection.PanelSpecialSetupPacket;
 import net.liukrast.deployer.lib.logistics.board.renderer.ScrollPanelRenderer;
+import net.liukrast.deployer.lib.logistics.board.renderer.PanelNameRenderer;
 import net.liukrast.deployer.lib.logistics.board.renderer.StockPanelRenderer;
 import net.liukrast.deployer.lib.registry.DeployerKeys;
 import net.minecraft.client.Minecraft;
@@ -46,6 +47,7 @@ public class DeployerClient {
     private void fMLClientSetup(FMLClientSetupEvent event) {
         ClientRegisterHelpers.registerPanelTicker(ScrollPanelRenderer::tick);
         ClientRegisterHelpers.registerPanelTicker(StockPanelRenderer::tick);
+        ClientRegisterHelpers.registerPanelTicker(PanelNameRenderer::tick);
         ClientRegisterHelpers.registerPanelRenderer(StockPanelRenderer::render);
 
         if(FMLEnvironment.production) return;
