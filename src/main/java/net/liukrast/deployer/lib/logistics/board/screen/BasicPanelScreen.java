@@ -49,6 +49,7 @@ public class BasicPanelScreen<T extends AbstractPanelBehaviour> extends Abstract
     private boolean sendReset;
     protected EditBox nameBox;
     private String initialName;
+    private boolean layingOut;
 
     /**
      * Constructs a new screen for the given panel behavior.
@@ -183,11 +184,15 @@ public class BasicPanelScreen<T extends AbstractPanelBehaviour> extends Abstract
         nameBox.setTooltip(Tooltip.create(Component.translatable("deployer.gui.factory_panel.rename")));
         nameBox.setResponder(value -> layoutNameBox());
         layoutNameBox();
+        layingOut = true;
         nameBox.moveCursorToStart(false);
+        layingOut = false;
         addRenderableWidget(nameBox);
     }
 
     private void layoutNameBox() {
+        if(layingOut) return;
+        layingOut = true;
         String shown = nameBox.getValue().isEmpty() ? title.getString() : nameBox.getValue();
         int width = Math.min(font.width(shown) + 8, windowWidth - 40);
         nameBox.setWidth(width);
@@ -195,6 +200,7 @@ public class BasicPanelScreen<T extends AbstractPanelBehaviour> extends Abstract
         int cursor = nameBox.getCursorPosition();
         nameBox.moveCursorToStart(false);
         nameBox.moveCursorTo(cursor, false);
+        layingOut = false;
     }
 
     @Override
