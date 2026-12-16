@@ -168,6 +168,15 @@ public abstract class ScrollPanelBehaviour extends AbstractPanelBehaviour {
         return true;
     }
 
+    public boolean hasValueBox() {
+        return true;
+    }
+
+    @Override
+    public boolean acceptsValueSettings() {
+        return hasValueBox() && super.acceptsValueSettings();
+    }
+
     /**
      * Returns the {@link ValueSettings} representing the current scroll value.
      *

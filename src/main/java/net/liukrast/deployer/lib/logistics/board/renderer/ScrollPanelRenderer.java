@@ -25,7 +25,7 @@ import java.util.List;
 @ApiStatus.Internal
 public class ScrollPanelRenderer {
     public static void tick(AbstractPanelBehaviour behaviour) {
-        if (!(behaviour instanceof ScrollPanelBehaviour scroll))
+        if (!(behaviour instanceof ScrollPanelBehaviour scroll) || !scroll.hasValueBox())
             return;
         /*if (!behaviour.isActive()) {
             Outliner.getInstance().remove(behaviour);
