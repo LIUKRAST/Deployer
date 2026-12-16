@@ -15,20 +15,20 @@ import org.jetbrains.annotations.Nullable;
  * <p>
  * A relay must forward updates itself: when it is notified by its input, it should notify the panels its output points to.
  *
- * @since 1.2.0
+ * @since 1.3.0
  */
 public interface PanelRelay {
     /**
      * The longest chain of relays that is followed. Longer chains, and loops, resolve to no source.
      *
-     * @since 1.2.0
+     * @since 1.3.0
      */
     int MAX_CHAIN = 16;
 
     /**
      * @return the panel connection that feeds this relay, which is followed to find the real source, or {@code null} if
      * no panel feeds it
-     * @since 1.2.0
+     * @since 1.3.0
      */
     @Nullable
     FactoryPanelConnection getRelayedConnection();
@@ -41,7 +41,7 @@ public interface PanelRelay {
      * the last relay of the chain if that relay is fed by something other than a panel, such as a Redstone Link or a
      * block, so that relay provides the values itself; or {@code null} if the next panel is not loaded, or the chain
      * is too long or loops
-     * @since 1.2.0
+     * @since 1.3.0
      */
     @Nullable
     static FactoryPanelBehaviour resolve(@Nullable FactoryPanelBehaviour behaviour) {
