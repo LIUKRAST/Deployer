@@ -185,7 +185,7 @@ public class BasicPanelScreen<T extends AbstractPanelBehaviour> extends Abstract
         nameBox.setResponder(value -> layoutNameBox());
         layoutNameBox();
         layingOut = true;
-        nameBox.moveCursorToStart(false);
+        nameBox.moveCursorToStart();
         layingOut = false;
         addRenderableWidget(nameBox);
     }
@@ -198,8 +198,8 @@ public class BasicPanelScreen<T extends AbstractPanelBehaviour> extends Abstract
         nameBox.setWidth(width);
         nameBox.setX(guiLeft + (windowWidth - width) / 2);
         int cursor = nameBox.getCursorPosition();
-        nameBox.moveCursorToStart(false);
-        nameBox.moveCursorTo(cursor, false);
+        nameBox.moveCursorToStart();
+        nameBox.moveCursorTo(cursor);
         layingOut = false;
     }
 
