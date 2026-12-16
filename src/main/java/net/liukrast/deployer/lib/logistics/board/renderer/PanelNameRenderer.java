@@ -18,7 +18,9 @@ import java.util.List;
 @ApiStatus.Internal
 public class PanelNameRenderer {
     public static void tick(AbstractPanelBehaviour behaviour) {
-        if (behaviour instanceof ScrollPanelBehaviour || behaviour instanceof StockPanelBehaviour)
+        if (behaviour instanceof ScrollPanelBehaviour scroll && scroll.hasValueBox())
+            return;
+        if (behaviour instanceof StockPanelBehaviour)
             return;
         if (behaviour instanceof RenderFilterSlot slot && slot.renderSlot())
             return;
