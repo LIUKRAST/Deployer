@@ -183,6 +183,7 @@ public class BasicPanelScreen<T extends AbstractPanelBehaviour> extends Abstract
         nameBox.setTooltip(Tooltip.create(Component.translatable("deployer.gui.factory_panel.rename")));
         nameBox.setResponder(value -> layoutNameBox());
         layoutNameBox();
+        nameBox.moveCursorToStart(false);
         addRenderableWidget(nameBox);
     }
 
@@ -191,6 +192,9 @@ public class BasicPanelScreen<T extends AbstractPanelBehaviour> extends Abstract
         int width = Math.min(font.width(shown) + 8, windowWidth - 40);
         nameBox.setWidth(width);
         nameBox.setX(guiLeft + (windowWidth - width) / 2);
+        int cursor = nameBox.getCursorPosition();
+        nameBox.moveCursorToStart(false);
+        nameBox.moveCursorTo(cursor, false);
     }
 
     @Override

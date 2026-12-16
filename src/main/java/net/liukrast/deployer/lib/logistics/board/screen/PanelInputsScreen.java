@@ -140,7 +140,7 @@ public class PanelInputsScreen extends BasicPanelScreen<AbstractPanelBehaviour> 
         super.renderWindow(graphics, mouseX, mouseY, partialTicks);
         int x = guiLeft;
         int y = guiTop;
-        graphics.drawCenteredString(font, title, x + windowWidth / 2, y + 4, 0x3D3C48);
+        graphics.drawString(font, title, x + (windowWidth - font.width(title)) / 2, y + 4, 0x3D3C48, false);
 
         if(entries.isEmpty()) {
             graphics.drawCenteredString(font, Component.translatable("deployer.gui.factory_panel.no_inputs"), x + windowWidth / 2, y + 25, 0xFFFFFF);

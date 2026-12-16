@@ -1,7 +1,6 @@
 package net.liukrast.deployer.lib.logistics.board;
 
 import net.minecraft.network.chat.MutableComponent;
-import net.minecraft.ChatFormatting;
 import java.util.List;
 import com.google.common.collect.ImmutableList;
 import com.simibubi.create.content.logistics.factoryBoard.FactoryPanelBlock;
@@ -82,6 +81,6 @@ public abstract class ScrollOptionPanelBehaviour<E extends Enum<E> & INamedIconO
 
     @Override
     public void addHoverInformation(List<MutableComponent> tooltip) {
-        tooltip.add(Component.translatable(get().getTranslationKey()).withStyle(ChatFormatting.GRAY));
+        tooltip.add(Component.translatable(get().getTranslationKey()));
     }
 }
