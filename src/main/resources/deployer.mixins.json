@@ -7,6 +7,7 @@
   "package": "net.liukrast.deployer.lib.mixin",
   "compatibilityLevel": "JAVA_21",
   "mixins": [
+    "BlockHelperMixin",
     "ChainConveyorBlockEntityMixin",
     "ChainConveyorRendererMixin",
     "ChainConveyorVisualMixin",
@@ -51,9 +52,12 @@
     "RepackagerBlockEntityMixin",
     "RequestPromiseQueueMixin",
     "SawBlockEntityMixin",
+    "SchematicExportMixin",
+    "SchematicPrinterMixin",
     "StockCheckingBlockEntityMixin",
     "StockTickerBlockEntityMixin",
     "StockTickerBlockMixin",
+    "StructureTemplateMixin",
     "VersionedInventoryTrackerBehaviourMixin",
     "accessors.FactoryPanelBehaviourAccessor",
     "accessors.FactoryPanelSupportAccessor",
@@ -69,7 +73,8 @@
     "accessors.ValueListDisplaySourceAccessor",
     "accessors.ValueSettingsPacketAccessor",
     "compat.cmpackagecouriers.CardboardPlaneMixin",
-    "compat.jei.GhostIngredientHandlerMixin"
+    "compat.jei.GhostIngredientHandlerMixin",
+    "compat.sable.SubLevelAssemblyHelperMixin"
   ],
   "client": [
     "AbstractContainerScreenMixin",

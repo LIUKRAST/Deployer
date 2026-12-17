@@ -34,6 +34,7 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
@@ -336,16 +337,13 @@ public class FactoryPanelRendererMixin {
             double reach = mc.player.blockInteractionRange();
             Vec3 rayEnd = eyePos.add(lookVec.scale(reach));
 
-            Pair<Vec3, Vec3> ray = SableCompat.setRayFromSubLevel(behaviour.blockEntity, eyePos, rayEnd, lookVec, reach);
-            if (ray != null) {
-                eyePos = ray.getFirst();
-                rayEnd = ray.getSecond();
-            }
+            Pair<Vec3, Vec3> ray = SableCompat.toLocalRay(behaviour.blockEntity, eyePos, rayEnd, partialTicks);
 
             AABB worldAABB = aabb.move(behaviour.blockEntity.getBlockPos());
-            Optional<Vec3> hit = worldAABB.clip(eyePos, rayEnd);
+            Optional<Vec3> hit = worldAABB.clip(ray.getFirst(), ray.getSecond());
             if(hit.isPresent()) {
-                if(mc.hitResult == null || mc.hitResult.getLocation().distanceToSqr(eyePos) > hit.get().distanceToSqr(eyePos)) {
+                double hitDistance = SableCompat.toWorld(hit.get(), partialTicks).distanceToSqr(eyePos);
+                if(mc.hitResult == null || mc.hitResult.getType() == HitResult.Type.MISS || SableCompat.toWorld(mc.hitResult.getLocation(), partialTicks).distanceToSqr(eyePos) > hitDistance) {
                     DeployerClient.SELECTED_CONNECTION = connection;
                     DeployerClient.SELECTED_SOURCE = behaviour.getPanelPosition();
                 }
