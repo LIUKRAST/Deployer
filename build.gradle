@@ -104,10 +104,11 @@ sourceSets.main.resources {srcDir 'src/generated/resources'}
 mixin {
     add sourceSets.main, "${mod_id}.refmap.json"
     config "${mod_id}.mixins.json"
+    config "${mod_id}.overrides.mixins.json"
 }
 
 jar {
-    manifest.attributes("MixinConfigs": "${mod_id}.mixins.json")
+    manifest.attributes("MixinConfigs": "${mod_id}.mixins.json,${mod_id}.overrides.mixins.json")
 }
 
 configurations {
@@ -138,6 +139,7 @@ dependencies {
 
 
     modCompileOnly("maven.modrinth:jade:${jade_version}")
+    modCompileOnly("maven.modrinth:createfluidlogistic:${fluidlogistics_version}")
 }
 
 

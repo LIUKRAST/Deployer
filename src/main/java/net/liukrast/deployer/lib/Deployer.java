@@ -1,5 +1,6 @@
 package net.liukrast.deployer.lib;
 
+import net.liukrast.deployer.lib.compat.fluidlogistics.FluidLogisticsCompat;
 import net.liukrast.deployer.lib.helper.Constants;
 import net.liukrast.deployer.lib.logistics.board.PanelUpdateQueue;
 import net.liukrast.deployer.lib.logistics.fluid.FluidAssociation;
@@ -45,6 +46,7 @@ public class Deployer {
         DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> DeployerClient.init(bus));
 
         if(ModList.get().isLoaded("psic_compat")) PSIC_INSTALLED = true;
+        if(ModList.get().isLoaded("fluidlogistics")) FluidLogisticsCompat.FLUID_LOGISTICS_INSTALLED = true;
     }
 
     /* MOD BUS EVENTS */

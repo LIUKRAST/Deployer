@@ -7,3 +7,4 @@ Features
 
 Fixes
 - Gauges no longer look dark in Ponder scenes, Create's Factory Gauges included
+- Create: FluidLogistics gauges drop and pick their own item instead of a Factory Gauge, and no longer conflict with Deployer when picking a gauge ([#30](https://github.com/LIUKRAST/Deployer/issues/30))

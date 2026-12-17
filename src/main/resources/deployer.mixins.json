@@ -16,7 +16,6 @@
     "FactoryGaugeDisplaySourceMixin",
     "FactoryPanelBehaviourMixin",
     "FactoryPanelBlockEntityMixin",
-    "FactoryPanelBlockMixin",
     "FactoryPanelConfigurationPacketMixin",
     "FactoryPanelConnectionHandlerMixin",
     "FactoryPanelConnectionMixin",
