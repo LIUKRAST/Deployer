@@ -138,6 +138,7 @@ dependencies {
     compileOnly("maven.modrinth:jade:${jade_version}")
     compileOnly("dev.ryanhcode.sable:sable-neoforge-${minecraft_version}:${sable_version}")
     localRuntime("dev.ryanhcode.sable:sable-neoforge-${minecraft_version}:${sable_version}")
+    compileOnly("maven.modrinth:createfluidlogistic:${fluidlogistics_version}")
 
     localRuntime "curse.maven:kotlin-for-forge-351264:8335665"
     localRuntime "curse.maven:architectury-api-419699:8492726"

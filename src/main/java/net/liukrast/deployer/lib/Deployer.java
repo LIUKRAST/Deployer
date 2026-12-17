@@ -1,5 +1,6 @@
 package net.liukrast.deployer.lib;
 
+import net.liukrast.deployer.lib.compat.fluidlogistics.FluidLogisticsCompat;
 import net.liukrast.deployer.lib.compat.sable.SableCompat;
 import net.liukrast.deployer.lib.helper.Constants;
 import net.liukrast.deployer.lib.logistics.board.PanelUpdateQueue;
@@ -42,6 +43,7 @@ public class Deployer {
 
         if(ModList.get().isLoaded("psic_compat")) PSIC_INSTALLED = true;
         if(ModList.get().isLoaded("sable")) SableCompat.SABLE_INSTALLED = true;
+        if(ModList.get().isLoaded("fluidlogistics")) FluidLogisticsCompat.FLUID_LOGISTICS_INSTALLED = true;
     }
 
     /* MOD BUS EVENTS */

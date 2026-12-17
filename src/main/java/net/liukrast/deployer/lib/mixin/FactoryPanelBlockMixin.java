@@ -17,6 +17,7 @@ import com.simibubi.create.content.logistics.factoryBoard.FactoryPanelBlockEntit
 import com.simibubi.create.content.logistics.factoryBoard.FactoryPanelBlockItem;
 import com.simibubi.create.content.logistics.packagerLink.LogisticallyLinkedBlockItem;
 import com.simibubi.create.foundation.block.IBE;
+import net.liukrast.deployer.lib.compat.fluidlogistics.FluidLogisticsCompat;
 import net.liukrast.deployer.lib.logistics.board.AbstractPanelBehaviour;
 import net.liukrast.deployer.lib.logistics.board.PanelBlockItem;
 import net.minecraft.core.BlockPos;
@@ -51,7 +52,7 @@ import java.util.List;
 import java.util.UUID;
 import java.util.function.Consumer;
 
-@Mixin(FactoryPanelBlock.class)
+@Mixin(value = FactoryPanelBlock.class, priority = 1001)
 public abstract class FactoryPanelBlockMixin extends Block implements IBE<FactoryPanelBlockEntity> {
 
 
@@ -74,17 +75,19 @@ public abstract class FactoryPanelBlockMixin extends Block implements IBE<Factor
                 return ab.getItem().getDefaultInstance();
             }
         }
+        ItemStack fluidLogisticsStack = FluidLogisticsCompat.getCloneItemStack(state, target, level, pos);
+        if(!fluidLogisticsStack.isEmpty()) return fluidLogisticsStack;
         return super.getCloneItemStack(state, target, level, pos, player);
     }
 
     @Override
-    protected @NotNull List<ItemStack> getDrops(@NotNull BlockState state, LootParams.@NotNull Builder params) {
-        if(params.getParameter(LootContextParams.BLOCK_ENTITY) instanceof FactoryPanelBlockEntity fpbe) {
+    public @NotNull List<ItemStack> getDrops(@NotNull BlockState state, LootParams.@NotNull Builder params) {
+        if(params.getOptionalParameter(LootContextParams.BLOCK_ENTITY) instanceof FactoryPanelBlockEntity fpbe) {
             List<ItemStack> out = new ArrayList<>();
             for(var panel : fpbe.panels.values()) {
                 if(!panel.active) continue;
                 if(panel instanceof AbstractPanelBehaviour ab) out.addAll(ab.getItemDrops(state, params));
-                else out.add(AllBlocks.FACTORY_GAUGE.asStack());
+                else out.add(FluidLogisticsCompat.getPanelDrop(panel, AllBlocks.FACTORY_GAUGE.asStack()));
             }
             return out;
         }

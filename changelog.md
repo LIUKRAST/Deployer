@@ -7,3 +7,5 @@ Features
 
 Fixes
 - Gauges no longer look dark in Ponder scenes, Create's Factory Gauges included
+- No more crash at startup with Create: Crafted Beginning 0.2.1 and older ([#31](https://github.com/LIUKRAST/Deployer/issues/31)). Create: Crafted Beginning 0.2.2 and newer also drops and picks its gas gauges correctly on panels with Deployer gauges
+- Create: FluidLogistics gauges drop and pick their own item instead of a Factory Gauge, and no longer conflict with Deployer when picking a gauge ([#30](https://github.com/LIUKRAST/Deployer/issues/30))
