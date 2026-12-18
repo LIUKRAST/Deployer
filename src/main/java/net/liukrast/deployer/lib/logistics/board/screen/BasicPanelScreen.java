@@ -15,6 +15,7 @@ import net.liukrast.deployer.lib.Deployer;
 import net.liukrast.deployer.lib.logistics.board.AbstractPanelBehaviour;
 import net.liukrast.deployer.lib.logistics.board.PanelRenamePacket;
 import net.minecraft.client.gui.GuiGraphics;
+import net.liukrast.deployer.lib.mixinExtensions.TextShadowToggle;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.components.Tooltip;
 import org.lwjgl.glfw.GLFW;
@@ -179,6 +180,7 @@ public class BasicPanelScreen<T extends AbstractPanelBehaviour> extends Abstract
         nameBox.setBordered(false);
         nameBox.setMaxLength(AbstractPanelBehaviour.MAX_NAME_LENGTH);
         nameBox.setTextColor(0x3D3C48);
+        TextShadowToggle.set(nameBox, false);
         nameBox.setHint(title.copy().withStyle(s -> s.withColor(0x3D3C48)));
         nameBox.setValue(current);
         nameBox.setTooltip(Tooltip.create(Component.translatable("deployer.gui.factory_panel.rename")));
