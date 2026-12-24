@@ -253,7 +253,8 @@ public class FactoryPanelRendererMixin {
             return;
         }
 
-        var pc = ProvidesConnection.getCurrentConnection(connection, () -> null); // Avoid cache-loop here
+        // A connection has no saved type if its source had nothing to output when it was made: it uses the same default as the values read through it
+        var pc = ProvidesConnection.getCurrentConnection(connection, () -> sbe != null ? null : ProvidesConnection.getPossibleConnections(other, behaviour).stream().findFirst().orElse(null));
         if(pc == DeployerPanelConnections.STOCK_CONNECTION.get() && !(behaviour instanceof AbstractPanelBehaviour)) return; //If we are rendering a normal factory panel and connection is stock, he overrides color
         line.set(pc == null ? deployer$INACTIVE : deployer$getPanelColor(pc, other));
         dots.set(ConnectionLine.unpackDots(line.get()));

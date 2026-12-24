@@ -68,6 +68,7 @@
     "accessors.KineticBlockEntityAccessor",
     "accessors.LogisticsManagerAccessor",
     "accessors.PackagerBlockEntityAccessor",
+    "accessors.SmartBlockEntityAccessor",
     "accessors.StockTickerBlockEntityAccessor",
     "accessors.ValueBoxAccessor",
     "accessors.ValueListDisplaySourceAccessor",

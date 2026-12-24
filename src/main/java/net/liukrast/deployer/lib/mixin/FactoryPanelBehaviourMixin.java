@@ -344,6 +344,10 @@ public abstract class FactoryPanelBehaviourMixin extends FilteringBehaviour impl
     private void deployer$connectExtraSource(FactoryPanelPosition fromPos, CallbackInfo ci) {
         var i = FactoryPanelBehaviour.class.cast(this);
         var fromState = i.getWorld().getBlockState(fromPos.pos());
+        if(i instanceof AbstractPanelBehaviour panel && FactoryPanelBehaviour.at(i.getWorld(), fromPos) == null && panel.canConnectToBlock(fromPos.pos()) != null) {
+            ci.cancel();
+            return;
+        }
         if(PanelConnection.makeContext(i.getWorld().getBlockState(i.getPos())) == PanelConnection.makeContext(fromState) && PanelConnection.hasAnyListener(fromState.getBlock())) {
             var conn = new FactoryPanelConnection(fromPos, 1);
             deployer$targetedByExtra.put(fromPos.pos(), conn);
