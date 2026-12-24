@@ -1,7 +1,7 @@
 Features
-- Gauge Connector: a new item that connects gauges, links and blocks without opening any menu ([#34](https://github.com/LIUKRAST/Deployer/issues/34)). Click the first one, click along the surface to draw the path, then click the one that receives the connection. Left-click removes the last point, Sneak and right-click stops
+- Connection Brush: a new item that connects gauges, links and blocks without opening any menu ([#34](https://github.com/LIUKRAST/Deployer/issues/34)). Click the first one, click along the surface to draw the path, then click the one that receives the connection. Left-click removes the last point, Sneak and right-click stops. The brush splashes and drips paint while you draw
 - Links connect directly to each other, without a gauge in between ([#34](https://github.com/LIUKRAST/Deployer/issues/34)): Redstone Links and Display Links of Create, the links of the addons (`AbstractPanelSupportBehaviour`) and, as senders, levers, buttons, signs and clipboards. The signal strength is kept. A Wrench on the line changes what it carries or removes it
-- Connections follow the path drawn with the Gauge Connector ([#33](https://github.com/LIUKRAST/Deployer/issues/33)). Draw over an existing connection to change only its path; cycle the arrows with a Wrench to go back to the automatic ones
+- Connections follow the path drawn with the Connection Brush ([#33](https://github.com/LIUKRAST/Deployer/issues/33)). Draw over an existing connection to change only its path; cycle the arrows with a Wrench to go back to the automatic ones
 
 Fixes
 - Re-Packagers no longer slow the server down while they wait for the missing packages of a large order

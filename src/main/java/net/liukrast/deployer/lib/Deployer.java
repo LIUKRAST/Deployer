@@ -57,7 +57,7 @@ public class Deployer {
 
     @SubscribeEvent
     private void buildCreativeTabs(BuildCreativeModeTabContentsEvent event) {
-        if(event.getTab() == AllCreativeModeTabs.BASE_CREATIVE_TAB.get()) event.accept(DeployerItems.GAUGE_CONNECTOR.get());
+        if(event.getTab() == AllCreativeModeTabs.BASE_CREATIVE_TAB.get()) event.accept(DeployerItems.CONNECTION_BRUSH.get());
     }
 
     /* NEO EVENTS */

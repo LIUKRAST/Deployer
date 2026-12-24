@@ -16,7 +16,7 @@ public class DeployerItems {
     /**
      * @since 1.4.0
      */
-    public static final DeferredItem<Item> GAUGE_CONNECTOR = REGISTER.register("gauge_connector",
+    public static final DeferredItem<Item> CONNECTION_BRUSH = REGISTER.register("connection_brush",
             () -> Deployer.CONSTANTS.wrapWithShiftSummary(new Item(new Item.Properties().stacksTo(1))));
 
     static {

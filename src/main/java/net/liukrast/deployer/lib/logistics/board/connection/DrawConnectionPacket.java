@@ -53,7 +53,7 @@ public class DrawConnectionPacket extends BlockEntityConfigurationPacket<SyncedB
 
     @Override
     protected void applySettings(ServerPlayer player, SyncedBlockEntity be) {
-        if(!player.getMainHandItem().is(DeployerItems.GAUGE_CONNECTOR.get())) return;
+        if(!player.getMainHandItem().is(DeployerItems.CONNECTION_BRUSH.get())) return;
         if(!(be instanceof FactoryPanelBlockEntity panels)) {
             LinkConnections.connect(player.level(), holder, from, path);
             return;

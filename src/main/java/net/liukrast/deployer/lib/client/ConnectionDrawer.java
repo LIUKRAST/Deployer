@@ -31,7 +31,9 @@ import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.network.chat.Component;
+import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionHand;
@@ -53,7 +55,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Client side of the Gauge Connector: the first click picks a gauge, link or block, the next ones add points to the path
+ * Client side of the Connection Brush: the first click picks a gauge, link or block, the next ones add points to the path
  * and a click on another gauge, link or block connects them.
  */
 @ApiStatus.Internal
@@ -64,6 +66,8 @@ public final class ConnectionDrawer {
     private static final Color CABLE = new Color(0x888898).setAlpha(.75f);
     private static final double GAUGE_CENTER = 1.5 / 16;
     private static final float CABLE_HEIGHT = 3 / 512f;
+    private static final DustParticleOptions PAINT = new DustParticleOptions(new Color(0xE8302C).asVectorF(), .6f);
+    private static final int SWISH_INTERVAL = 3;
 
     private record End(BlockPos pos, @Nullable FactoryPanelPosition panel, Direction surface, BlockPos cell) {}
 
@@ -73,12 +77,13 @@ public final class ConnectionDrawer {
     private static List<BlockPos> preview = List.of();
     private static boolean useHeld;
     private static boolean attackHeld;
+    private static long nextSwish;
 
     private ConnectionDrawer() {}
 
     public static void onInteraction(InputEvent.InteractionKeyMappingTriggered event) {
         Minecraft mc = Minecraft.getInstance();
-        if(event.getHand() != InteractionHand.MAIN_HAND || !isHoldingConnector(mc)) return;
+        if(event.getHand() != InteractionHand.MAIN_HAND || !isHoldingBrush(mc)) return;
         if(event.isAttack()) {
             if(start == null) return;
             cancel(event);
@@ -101,8 +106,8 @@ public final class ConnectionDrawer {
         event.setSwingHand(false);
     }
 
-    private static boolean isHoldingConnector(Minecraft mc) {
-        return mc.player != null && mc.level != null && mc.player.getMainHandItem().is(DeployerItems.GAUGE_CONNECTOR.get());
+    private static boolean isHoldingBrush(Minecraft mc) {
+        return mc.player != null && mc.level != null && mc.player.getMainHandItem().is(DeployerItems.CONNECTION_BRUSH.get());
     }
 
     private static void click(Minecraft mc, @Nullable End end) {
@@ -111,7 +116,7 @@ public final class ConnectionDrawer {
             start = end;
             level = mc.level;
             points.clear();
-            player.playSound(SoundEvents.AMETHYST_BLOCK_HIT, .5f, 1);
+            splash(start.cell, .15f, 1.5f, 6);
             return;
         }
         if(player.isShiftKeyDown()) {
@@ -130,7 +135,7 @@ public final class ConnectionDrawer {
             return;
         }
         points.add(cell);
-        player.playSound(SoundEvents.AMETHYST_BLOCK_HIT, .5f, 1.5f);
+        splash(cell, .15f, 1.8f, 6);
     }
 
     private static boolean isSameEnd(End end) {
@@ -172,12 +177,13 @@ public final class ConnectionDrawer {
         if(intoEnd) cells = cells.reversed();
         List<Direction> path = ConnectionPath.toPath(cells, state);
         if(path.size() > ConnectionPath.MAX_LENGTH) {
-            deny(player, Component.translatable("deployer.gauge_connector.too_long"));
+            deny(player, Component.translatable("deployer.connection_brush.too_long"));
             return;
         }
         CatnipServices.NETWORK.sendToServer(new DrawConnectionPacket(holder, other, path));
-        player.displayClientMessage(Component.translatable(connected ? "deployer.gauge_connector.path_changed" : "deployer.panel.panels_connected").withStyle(ChatFormatting.GREEN), true);
-        level.playLocalSound(player.blockPosition(), SoundEvents.AMETHYST_BLOCK_PLACE, SoundSource.BLOCKS, .5f, .5f, false);
+        player.displayClientMessage(Component.translatable(connected ? "deployer.connection_brush.path_changed" : "deployer.panel.panels_connected").withStyle(ChatFormatting.GREEN), true);
+        for(BlockPos cell : cells) paint(cell, 3, .04);
+        splash(end.cell, .4f, 1.2f, 12);
         reset();
     }
 
@@ -280,14 +286,16 @@ public final class ConnectionDrawer {
             return;
         }
         boolean gone = start.panel != null ? FactoryPanelBehaviour.at(level, start.panel) == null : level.getBlockState(start.pos).isAir();
-        if(!isHoldingConnector(mc) || gone || SableCompat.toWorld(Vec3.atCenterOf(start.pos), 1).distanceTo(mc.player.position()) > MAX_DISTANCE * 2) {
+        if(!isHoldingBrush(mc) || gone || SableCompat.toWorld(Vec3.atCenterOf(start.pos), 1).distanceTo(mc.player.position()) > MAX_DISTANCE * 2) {
             abort(mc.player);
             return;
         }
 
         End end = findEnd(mc);
         boolean valid = end != null && !isSameEnd(end) && end.surface == start.surface;
+        List<BlockPos> previous = preview;
         preview = route(valid ? end.cell : findCell(mc));
+        if(!previous.isEmpty() && !previous.equals(preview)) swish(previous);
         for(int i = 0; i < preview.size(); i++) {
             if(!isCorner(i)) continue;
             Outliner.getInstance()
@@ -296,8 +304,39 @@ public final class ConnectionDrawer {
                     .disableLineNormals()
                     .lineWidth(1 / 16f);
         }
-        mc.player.displayClientMessage(Component.translatable("deployer.gauge_connector.drawing",
+        mc.player.displayClientMessage(Component.translatable("deployer.connection_brush.drawing",
                 mc.options.keyUse.getTranslatedKeyMessage(), mc.options.keyAttack.getTranslatedKeyMessage()), true);
+    }
+
+    private static void swish(List<BlockPos> previous) {
+        for(BlockPos cell : preview) if(!previous.contains(cell)) paint(cell, 2, .01);
+        long time = level.getGameTime();
+        if(time < nextSwish && nextSwish - time <= SWISH_INTERVAL) return;
+        nextSwish = time + SWISH_INTERVAL;
+        play(preview.getLast(), SoundEvents.GENERIC_SWIM, .12f, 1.5f);
+    }
+
+    private static void splash(BlockPos cell, float volume, float pitch, int drops) {
+        paint(cell, drops, .08);
+        play(cell, SoundEvents.GENERIC_SPLASH, volume, pitch);
+    }
+
+    private static void play(BlockPos cell, SoundEvent sound, float volume, float pitch) {
+        Vec3 pos = worldCenter(cell);
+        level.playLocalSound(pos.x, pos.y, pos.z, sound, SoundSource.PLAYERS, volume, pitch + level.random.nextFloat() * .2f, false);
+    }
+
+    private static void paint(BlockPos cell, int drops, double speed) {
+        Vec3 pos = worldCenter(cell);
+        for(int i = 0; i < drops; i++) {
+            Vec3 at = VecHelper.offsetRandomly(pos, level.random, .15f);
+            Vec3 motion = VecHelper.offsetRandomly(Vec3.ZERO, level.random, (float) speed);
+            level.addParticle(PAINT, at.x, at.y, at.z, motion.x, motion.y, motion.z);
+        }
+    }
+
+    private static Vec3 worldCenter(BlockPos cell) {
+        return SableCompat.toWorld(ConnectionPath.centerOf(cell, start.surface.getAxis(), surfaceHeight() + start.surface.getAxisDirection().getStep() * GAUGE_CENTER), 1);
     }
 
     private static boolean isCorner(int index) {

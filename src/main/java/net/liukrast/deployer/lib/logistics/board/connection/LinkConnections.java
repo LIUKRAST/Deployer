@@ -167,7 +167,7 @@ public final class LinkConnections {
     public static Component findIssue(Level level, BlockPos receiverPos, BlockPos source) {
         FactoryPanelSupportBehaviour receiver = linkAt(level, receiverPos);
         if(receiver == null || receiver.isOutput() || receiverPos.equals(source) || !canBeSource(level, source) || !isSending(level, source))
-            return Component.translatable("deployer.gauge_connector.no_receiver");
+            return Component.translatable("deployer.connection_brush.no_receiver");
         Direction surface = PanelConnection.makeContext(level.getBlockState(receiverPos));
         BlockPos diff = source.subtract(receiverPos);
         if(surface == null || surface != PanelConnection.makeContext(level.getBlockState(source))) return CreateLang.translate("factory_panel.same_orientation").component();
