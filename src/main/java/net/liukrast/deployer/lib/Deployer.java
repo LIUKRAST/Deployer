@@ -37,6 +37,7 @@ public class Deployer {
         bus.addListener(DataPackRegistryEvent.NewRegistry.class, event ->
                 event.dataPackRegistry(FluidAssociations.REGISTRY, FluidAssociation.CODEC, FluidAssociation.CODEC));
         DeployerPanelConnections.register(bus);
+        DeployerDisplaySources.register(bus);
         DeployerDataComponentTypes.register(bus);
         DeployerItems.register(bus);
         DeployerPartialModels.init();

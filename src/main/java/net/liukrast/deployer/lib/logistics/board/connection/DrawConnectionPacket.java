@@ -2,6 +2,7 @@ package net.liukrast.deployer.lib.logistics.board.connection;
 
 import com.simibubi.create.Create;
 import com.simibubi.create.content.logistics.factoryBoard.*;
+import com.simibubi.create.foundation.blockEntity.SyncedBlockEntity;
 import com.simibubi.create.foundation.networking.BlockEntityConfigurationPacket;
 import net.liukrast.deployer.lib.mixinExtensions.FPCExtension;
 import net.liukrast.deployer.lib.registry.DeployerItems;
@@ -18,10 +19,10 @@ import org.jetbrains.annotations.ApiStatus;
 import java.util.List;
 
 /**
- * Connects a panel to another panel, link or block along a drawn path, or changes the path if they are already connected.
+ * Connects a panel to another panel, link or block, or a link to another link or block, along a drawn path, or changes the path if they are already connected.
  */
 @ApiStatus.Internal
-public class DrawConnectionPacket extends BlockEntityConfigurationPacket<FactoryPanelBlockEntity> {
+public class DrawConnectionPacket extends BlockEntityConfigurationPacket<SyncedBlockEntity> {
     public static final StreamCodec<RegistryFriendlyByteBuf, DrawConnectionPacket> STREAM_CODEC = StreamCodec.composite(
             FactoryPanelPosition.STREAM_CODEC, packet -> packet.holder,
             FactoryPanelPosition.STREAM_CODEC, packet -> packet.from,
@@ -51,9 +52,13 @@ public class DrawConnectionPacket extends BlockEntityConfigurationPacket<Factory
     }
 
     @Override
-    protected void applySettings(ServerPlayer player, FactoryPanelBlockEntity be) {
+    protected void applySettings(ServerPlayer player, SyncedBlockEntity be) {
         if(!player.getMainHandItem().is(DeployerItems.GAUGE_CONNECTOR.get())) return;
-        FactoryPanelBehaviour panel = be.panels.get(holder.slot());
+        if(!(be instanceof FactoryPanelBlockEntity panels)) {
+            LinkConnections.connect(player.level(), holder, from, path);
+            return;
+        }
+        FactoryPanelBehaviour panel = panels.panels.get(holder.slot());
         if(panel == null || !panel.isActive() || !Create.LOGISTICS.mayInteract(panel.network, player)) return;
         apply(panel, from, path);
     }

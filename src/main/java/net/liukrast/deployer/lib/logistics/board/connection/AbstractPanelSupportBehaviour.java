@@ -35,6 +35,15 @@ public abstract class AbstractPanelSupportBehaviour extends FactoryPanelSupportB
         return connectionsOut.keySet();
     }
 
+    /**
+     * @return whether this link can be connected directly to other links, without a panel in between.
+     * Override it if this link only works with panels.
+     * @since 1.4.0
+     */
+    public boolean canConnectToLinks() {
+        return true;
+    }
+
     @Override
     public <T> Optional<T> getConnectionValue(PanelConnection<T> connection) {
         if(!connectionsOut.containsKey(connection)) return connection.readFrom(this);
@@ -65,6 +74,9 @@ public abstract class AbstractPanelSupportBehaviour extends FactoryPanelSupportB
             var opt = ((ProvidesConnection)behaviour).getConnectionValue(connection);
             opt.ifPresent(t -> out.add(new AbstractPanelBehaviour.ConnectionValue<>(conn, t)));
         }
+        var fromLinks = LinkConnections.values(this, connection);
+        if(fromLinks == null) return null;
+        if(!isOutput()) out.addAll(fromLinks);
         return out;
     }
 }

@@ -20,6 +20,7 @@ public final class LinkedPositions {
     private static final List<String> POSITION_LISTS = List.of("Targeting");
     private static final List<String> CONNECTION_LISTS = List.of("TargetedBy", "TargetedByLinks", "TargetedByExtra");
     private static final String LINKED_GAUGES = "LinkedGauges";
+    @ApiStatus.Internal public static final String LINKED_SOURCES = "LinkedSources";
     private static final List<Remapper> REMAPPERS = new CopyOnWriteArrayList<>(List.of(LinkedPositions::remapPanelLinks));
 
     private LinkedPositions() {}
@@ -78,6 +79,7 @@ public final class LinkedPositions {
             for (String list : CONNECTION_LISTS) if (source.contains(list)) target.put(list, source.get(list).copy());
         }
         if (from.contains(LINKED_GAUGES)) to.put(LINKED_GAUGES, from.get(LINKED_GAUGES).copy());
+        if (from.contains(LINKED_SOURCES)) to.put(LINKED_SOURCES, from.get(LINKED_SOURCES).copy());
     }
 
     private static boolean remapPanelPosition(CompoundTag position, Function<BlockPos, @Nullable BlockPos> map) {
@@ -103,6 +105,12 @@ public final class LinkedPositions {
         if (blockEntityTag.get(LINKED_GAUGES) instanceof ListTag list) {
             found[0] = true;
             remapPositionList(list, map);
+        }
+        if (blockEntityTag.get(LINKED_SOURCES) instanceof ListTag list) {
+            found[0] = true;
+            for (int i = list.size() - 1; i >= 0; i--) {
+                if (!(list.get(i) instanceof CompoundTag link) || !remapPanelPosition(link.getCompound("connection").getCompound("position"), map)) list.remove(i);
+            }
         }
         return found[0];
     }

@@ -3,11 +3,13 @@ package net.liukrast.deployer.lib;
 import net.liukrast.deployer.lib.client.Capes;
 import net.liukrast.deployer.lib.client.ConnectionDrawer;
 import com.simibubi.create.AllItems;
+import com.simibubi.create.content.logistics.factoryBoard.FactoryPanelBlockEntity;
 import com.simibubi.create.content.logistics.factoryBoard.FactoryPanelConnection;
 import com.simibubi.create.content.logistics.factoryBoard.FactoryPanelPosition;
 import net.createmod.catnip.config.ui.BaseConfigScreen;
 import net.createmod.catnip.platform.CatnipServices;
 import net.liukrast.deployer.lib.helper.ClientRegisterHelpers;
+import net.liukrast.deployer.lib.logistics.board.connection.LinkSetupPacket;
 import net.liukrast.deployer.lib.logistics.board.connection.PanelSpecialSetupPacket;
 import net.liukrast.deployer.lib.logistics.board.renderer.ScrollPanelRenderer;
 import net.liukrast.deployer.lib.logistics.board.renderer.PanelNameRenderer;
@@ -44,6 +46,7 @@ public class DeployerClient {
         NeoForge.EVENT_BUS.addListener(this::onTickPost);
         NeoForge.EVENT_BUS.addListener(ConnectionDrawer::onInteraction);
         NeoForge.EVENT_BUS.addListener(ConnectionDrawer::tick);
+        NeoForge.EVENT_BUS.addListener(ConnectionDrawer::render);
     }
 
     @SubscribeEvent
@@ -67,6 +70,12 @@ public class DeployerClient {
         Capes.clearTextures();
     }
 
+    private static void setupSelected(boolean disconnect) {
+        boolean panel = Minecraft.getInstance().level.getBlockEntity(SELECTED_SOURCE.pos()) instanceof FactoryPanelBlockEntity;
+        CatnipServices.NETWORK.sendToServer(panel ? new PanelSpecialSetupPacket(SELECTED_SOURCE, SELECTED_CONNECTION.from, disconnect)
+                : new LinkSetupPacket(SELECTED_SOURCE.pos(), SELECTED_CONNECTION.from.pos(), disconnect));
+    }
+
     private void onTickPost(InputEvent.InteractionKeyMappingTriggered event) {
         if(SELECTED_CONNECTION == null) return;
         assert Minecraft.getInstance().player != null;
@@ -74,10 +83,10 @@ public class DeployerClient {
         if(!handItem.is(AllItems.WRENCH.get())) return;
         if(event.getKeyMapping() == Minecraft.getInstance().options.keyAttack) {
             event.setCanceled(true);
-            CatnipServices.NETWORK.sendToServer(new PanelSpecialSetupPacket(SELECTED_SOURCE, SELECTED_CONNECTION.from, true));
+            setupSelected(true);
         } else if(event.getKeyMapping() == Minecraft.getInstance().options.keyUse) {
             event.setCanceled(true);
-            CatnipServices.NETWORK.sendToServer(new PanelSpecialSetupPacket(SELECTED_SOURCE, SELECTED_CONNECTION.from, false));
+            setupSelected(false);
         }
     }
 }

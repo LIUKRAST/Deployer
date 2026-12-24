@@ -2,6 +2,7 @@ package net.liukrast.deployer.lib.logistics.board.connection;
 
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.DataResult;
+import com.simibubi.create.AllBlocks;
 import com.simibubi.create.content.logistics.factoryBoard.FactoryPanelBehaviour;
 import com.simibubi.create.content.logistics.factoryBoard.FactoryPanelBlock;
 import com.simibubi.create.content.logistics.factoryBoard.FactoryPanelConnection;
@@ -12,6 +13,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.util.Mth;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.AttachFace;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.ApiStatus;
 import org.jetbrains.annotations.Nullable;
@@ -116,6 +118,32 @@ public final class ConnectionPath {
             path.add(Direction.getNearest(step.x, step.y, step.z));
         }
         return path;
+    }
+
+    public static List<BlockPos> toCells(List<Direction> path, BlockPos start, BlockState holderState) {
+        float xRot = Mth.RAD_TO_DEG * FactoryPanelBlock.getXRot(holderState) + 90;
+        float yRot = Mth.RAD_TO_DEG * FactoryPanelBlock.getYRot(holderState);
+        List<BlockPos> cells = new ArrayList<>(path.size() + 1);
+        cells.add(start);
+        for(Direction direction : path) {
+            Vec3 step = VecHelper.rotate(Vec3.atLowerCornerOf(direction.getNormal()), 180, Direction.Axis.Y);
+            step = VecHelper.rotate(step, xRot, Direction.Axis.X);
+            step = VecHelper.rotate(step, yRot, Direction.Axis.Y);
+            cells.add(cells.getLast().relative(Direction.getNearest(step.x, step.y, step.z)));
+        }
+        return cells;
+    }
+
+    /**
+     * @return the state of a gauge placed on a surface that faces {@code surface}
+     */
+    public static BlockState panelState(Direction surface) {
+        BlockState state = AllBlocks.FACTORY_GAUGE.getDefaultState();
+        return switch(surface) {
+            case UP -> state.setValue(FactoryPanelBlock.FACE, AttachFace.FLOOR);
+            case DOWN -> state.setValue(FactoryPanelBlock.FACE, AttachFace.CEILING);
+            default -> state.setValue(FactoryPanelBlock.FACE, AttachFace.WALL).setValue(FactoryPanelBlock.FACING, surface);
+        };
     }
 
     @Nullable

@@ -6,6 +6,7 @@ import net.liukrast.deployer.lib.Deployer;
 import net.liukrast.deployer.lib.blockEntity.behaviour.advancedValueSettings.AdvancedValueSettingsPacket;
 import net.liukrast.deployer.lib.logistics.board.PanelRenamePacket;
 import net.liukrast.deployer.lib.logistics.board.connection.DrawConnectionPacket;
+import net.liukrast.deployer.lib.logistics.board.connection.LinkSetupPacket;
 import net.liukrast.deployer.lib.logistics.board.connection.PanelSpecialSetupPacket;
 import net.liukrast.deployer.lib.logistics.requester.RequesterExtraDataC2SPacket;
 import net.liukrast.deployer.lib.logistics.requester.RequesterExtraDataS2CPacket;
@@ -29,7 +30,8 @@ public enum DeployerPackets implements BasePacketPayload.PacketTypeProvider {
     DISCONNECT_PANEL(PanelSpecialSetupPacket.class, PanelSpecialSetupPacket.STREAM_CODEC),
     ADVANCED_VALUE_SETTINGS(AdvancedValueSettingsPacket.class, AdvancedValueSettingsPacket.STREAM_CODEC),
     RENAME_PANEL(PanelRenamePacket.class, PanelRenamePacket.STREAM_CODEC),
-    DRAW_CONNECTION(DrawConnectionPacket.class, DrawConnectionPacket.STREAM_CODEC)
+    DRAW_CONNECTION(DrawConnectionPacket.class, DrawConnectionPacket.STREAM_CODEC),
+    LINK_SETUP(LinkSetupPacket.class, LinkSetupPacket.STREAM_CODEC)
     ;
 
     private final CatnipPacketRegistry.PacketType<?> type;
