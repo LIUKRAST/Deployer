@@ -1,6 +1,7 @@
 package net.liukrast.deployer.lib;
 
 import net.liukrast.deployer.lib.client.Capes;
+import net.liukrast.deployer.lib.client.ConnectionDrawer;
 import com.simibubi.create.AllItems;
 import com.simibubi.create.content.logistics.factoryBoard.FactoryPanelConnection;
 import com.simibubi.create.content.logistics.factoryBoard.FactoryPanelPosition;
@@ -41,6 +42,8 @@ public class DeployerClient {
         eventBus.addListener(DeployerKeys::registerKeys);
         NeoForge.EVENT_BUS.addListener(this::clientPlayerNetworkLoggingOut);
         NeoForge.EVENT_BUS.addListener(this::onTickPost);
+        NeoForge.EVENT_BUS.addListener(ConnectionDrawer::onInteraction);
+        NeoForge.EVENT_BUS.addListener(ConnectionDrawer::tick);
     }
 
     @SubscribeEvent

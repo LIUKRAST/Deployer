@@ -1,3 +1,7 @@
+Features
+- Gauge Connector: a new item that connects gauges, links and blocks without opening any menu ([#34](https://github.com/LIUKRAST/Deployer/issues/34)). Click the first one, click along the surface to draw the path, then click the one that receives the connection. Left-click removes the last point, Sneak and right-click stops
+- Connections follow the path drawn with the Gauge Connector ([#33](https://github.com/LIUKRAST/Deployer/issues/33)). Draw over an existing connection to change only its path; cycle the arrows with a Wrench to go back to the automatic ones
+
 Fixes
 - Re-Packagers no longer slow the server down while they wait for the missing packages of a large order
 - Loading gauges added by other mods no longer updates them before they are in a world, which crashed their Ponder scenes next to some mods ([CreateExtraGauges#142](https://github.com/LIUKRAST/CreateExtraGauges/issues/142))

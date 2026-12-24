@@ -60,6 +60,7 @@
     "StructureTemplateMixin",
     "VersionedInventoryTrackerBehaviourMixin",
     "accessors.FactoryPanelBehaviourAccessor",
+    "accessors.FactoryPanelConnectionHandlerAccessor",
     "accessors.FactoryPanelSupportAccessor",
     "accessors.FilteringBehaviourAccessor",
     "accessors.FlowSourceAccessor",

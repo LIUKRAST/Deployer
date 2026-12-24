@@ -6,18 +6,31 @@ import com.mojang.serialization.Codec;
 import com.mojang.serialization.DataResult;
 import com.mojang.serialization.DynamicOps;
 import com.simibubi.create.content.logistics.factoryBoard.FactoryPanelConnection;
+import com.simibubi.create.content.logistics.factoryBoard.FactoryPanelPosition;
+import net.liukrast.deployer.lib.logistics.board.connection.ConnectionPath;
 import net.liukrast.deployer.lib.logistics.board.connection.PanelConnection;
 import net.liukrast.deployer.lib.mixinExtensions.FPCExtension;
 import net.liukrast.deployer.lib.registry.DeployerRegistries;
+import net.minecraft.core.Direction;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.state.BlockState;
 import org.jetbrains.annotations.Nullable;
 import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
+
+import java.util.List;
 
 @Mixin(FactoryPanelConnection.class)
 public class FactoryPanelConnectionMixin implements FPCExtension {
+    @Shadow public int arrowBendMode;
+
     @Unique private PanelConnection<?> deployer$id;
+    @Unique private List<Direction> deployer$drawnPath = List.of();
 
     @ModifyExpressionValue(
             method = "<clinit>",
@@ -34,6 +47,8 @@ public class FactoryPanelConnectionMixin implements FPCExtension {
                     FactoryPanelConnection connection = pair.getFirst();
                     ops.get(input, "deployer$id").result().flatMap(nodeID -> ResourceLocation.CODEC.parse(ops, nodeID).result())
                             .ifPresent(rl -> ((FPCExtension)connection).deployer$setLinkMode(DeployerRegistries.PANEL_CONNECTION.get(rl)));
+                    ops.get(input, "deployer$path").result().flatMap(path -> ConnectionPath.CODEC.parse(ops, path).result())
+                            .ifPresent(((FPCExtension)connection)::deployer$setDrawnPath);
                     return DataResult.success(pair);
                 });
             }
@@ -43,12 +58,33 @@ public class FactoryPanelConnectionMixin implements FPCExtension {
                 return original.encode(input, ops, prefix).flatMap(encodeBase -> {
                     var conn = ((FPCExtension)input).deployer$getLinkMode();
                     ResourceLocation id = conn == null ? null : DeployerRegistries.PANEL_CONNECTION.getKey(conn);
-                    if(id != null) return ResourceLocation.CODEC.encode(id, ops, ops.empty())
+                    DataResult<T> result = DataResult.success(encodeBase);
+                    if(id != null) result = ResourceLocation.CODEC.encode(id, ops, ops.empty())
                             .flatMap(idElement -> ops.mergeToMap(encodeBase, ops.createString("deployer$id"), idElement));
-                    return DataResult.success(encodeBase);
+                    var path = ((FPCExtension)input).deployer$getDrawnPath();
+                    if(path.isEmpty()) return result;
+                    return result.flatMap(base -> ConnectionPath.CODEC.encodeStart(ops, path)
+                            .flatMap(pathElement -> ops.mergeToMap(base, ops.createString("deployer$path"), pathElement)));
                 });
             }
         };
+    }
+
+    // Cycling the arrows with the wrench locks arrowBendMode, which drops the drawn path
+    @Inject(method = "getPath", at = @At("HEAD"), cancellable = true)
+    private void deployer$useDrawnPath(Level level, BlockState state, FactoryPanelPosition to, CallbackInfoReturnable<List<Direction>> cir) {
+        if(arrowBendMode != -1 || deployer$drawnPath.isEmpty()) return;
+        if(ConnectionPath.matches(deployer$drawnPath, FactoryPanelConnection.class.cast(this), state, to)) cir.setReturnValue(deployer$drawnPath);
+    }
+
+    @Override
+    public void deployer$setDrawnPath(List<Direction> path) {
+        deployer$drawnPath = path;
+    }
+
+    @Override
+    public List<Direction> deployer$getDrawnPath() {
+        return deployer$drawnPath;
     }
 
     @Override

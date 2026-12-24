@@ -1,5 +1,6 @@
 package net.liukrast.deployer.lib;
 
+import com.simibubi.create.AllCreativeModeTabs;
 import net.liukrast.deployer.lib.compat.fluidlogistics.FluidLogisticsCompat;
 import net.liukrast.deployer.lib.compat.sable.SableCompat;
 import net.liukrast.deployer.lib.helper.Constants;
@@ -14,6 +15,7 @@ import net.neoforged.fml.ModList;
 import net.neoforged.fml.common.Mod;
 import net.neoforged.fml.config.ModConfig;
 import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.BuildCreativeModeTabContentsEvent;
 import net.neoforged.neoforge.event.level.LevelEvent;
 import net.neoforged.neoforge.registries.DataPackRegistryEvent;
 import net.neoforged.neoforge.registries.NewRegistryEvent;
@@ -50,6 +52,11 @@ public class Deployer {
     @SubscribeEvent
     private void newRegistry(NewRegistryEvent event) {
         DeployerRegistries.init(event);
+    }
+
+    @SubscribeEvent
+    private void buildCreativeTabs(BuildCreativeModeTabContentsEvent event) {
+        if(event.getTab() == AllCreativeModeTabs.BASE_CREATIVE_TAB.get()) event.accept(DeployerItems.GAUGE_CONNECTOR.get());
     }
 
     /* NEO EVENTS */
