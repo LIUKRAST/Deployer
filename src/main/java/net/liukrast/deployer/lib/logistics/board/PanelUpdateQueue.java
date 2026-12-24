@@ -2,6 +2,8 @@ package net.liukrast.deployer.lib.logistics.board;
 
 import com.simibubi.create.content.logistics.factoryBoard.FactoryPanelBehaviour;
 import com.simibubi.create.content.logistics.factoryBoard.FactoryPanelPosition;
+import com.simibubi.create.content.logistics.factoryBoard.FactoryPanelSupportBehaviour;
+import net.liukrast.deployer.lib.logistics.board.connection.LinkConnections;
 import net.liukrast.deployer.lib.mixinExtensions.FPBExtension;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
@@ -37,6 +39,10 @@ public final class PanelUpdateQueue {
     private final Set<FactoryPanelPosition> nextTick = new LinkedHashSet<>();
     private final Set<FactoryPanelPosition> updatedThisDrain = new HashSet<>();
     private final Map<BlockPos, Set<FactoryPanelPosition>> sources = new HashMap<>();
+    private final Set<BlockPos> pendingLinks = new LinkedHashSet<>();
+    private final Set<BlockPos> nextTickLinks = new LinkedHashSet<>();
+    private final Set<BlockPos> linksUpdatedThisDrain = new HashSet<>();
+    private final Map<BlockPos, Set<BlockPos>> linkSources = new HashMap<>();
     private boolean draining;
     private FactoryPanelPosition current;
 
@@ -76,7 +82,11 @@ public final class PanelUpdateQueue {
         draining = true;
         updatedThisDrain.clear();
         try {
-            while (!pending.isEmpty()) {
+            while (!pending.isEmpty() || !pendingLinks.isEmpty()) {
+                if (pending.isEmpty()) {
+                    updateNextLink();
+                    continue;
+                }
                 Iterator<FactoryPanelPosition> iterator = pending.iterator();
                 FactoryPanelPosition pos = iterator.next();
                 iterator.remove();
@@ -97,7 +107,40 @@ public final class PanelUpdateQueue {
         } finally {
             draining = false;
             updatedThisDrain.clear();
+            linksUpdatedThisDrain.clear();
         }
+    }
+
+    private void updateNextLink() {
+        Iterator<BlockPos> iterator = pendingLinks.iterator();
+        BlockPos pos = iterator.next();
+        iterator.remove();
+        if (!level.isLoaded(pos)) return;
+        if (!linksUpdatedThisDrain.add(pos)) {
+            nextTickLinks.add(pos);
+            return;
+        }
+        FactoryPanelSupportBehaviour link = LinkConnections.linkAt(level, pos);
+        if (link != null && !link.isOutput()) link.notifyLink();
+    }
+
+    /**
+     * Remembers that the link at {@code link} reads the link or block at {@code source}
+     */
+    public void registerLink(BlockPos source, BlockPos link) {
+        linkSources.computeIfAbsent(source.immutable(), p -> new LinkedHashSet<>()).add(link.immutable());
+    }
+
+    private void queueLinksOf(BlockPos source) {
+        Set<BlockPos> links = linkSources.get(source);
+        if (links == null) return;
+        links.removeIf(pos -> {
+            if (!level.isLoaded(pos)) return false;
+            FactoryPanelSupportBehaviour link = LinkConnections.linkAt(level, pos);
+            return link == null || !LinkConnections.sourcesOf(link).containsKey(source);
+        });
+        if (links.isEmpty()) linkSources.remove(source);
+        pendingLinks.addAll(links);
     }
 
     /**
@@ -118,8 +161,12 @@ public final class PanelUpdateQueue {
      * Updates the panels that read the block at {@code source}, forgetting the ones that no longer read it
      */
     public void notifySource(BlockPos source) {
+        queueLinksOf(source);
         Set<FactoryPanelPosition> panels = sources.get(source);
-        if (panels == null) return;
+        if (panels == null) {
+            drain();
+            return;
+        }
         List<FactoryPanelPosition> toUpdate = new ArrayList<>(panels.size());
         Iterator<FactoryPanelPosition> iterator = panels.iterator();
         while (iterator.hasNext()) {
@@ -139,7 +186,7 @@ public final class PanelUpdateQueue {
     }
 
     private boolean hasSources() {
-        return !sources.isEmpty();
+        return !sources.isEmpty() || !linkSources.isEmpty();
     }
 
     /* EVENTS */
@@ -148,9 +195,11 @@ public final class PanelUpdateQueue {
         if (event.phase != TickEvent.Phase.END) return;
         if (!(event.level instanceof ServerLevel level)) return;
         PanelUpdateQueue queue = QUEUES.get(level);
-        if (queue == null || queue.nextTick.isEmpty()) return;
+        if (queue == null || queue.nextTick.isEmpty() && queue.nextTickLinks.isEmpty()) return;
         queue.pending.addAll(queue.nextTick);
         queue.nextTick.clear();
+        queue.pendingLinks.addAll(queue.nextTickLinks);
+        queue.nextTickLinks.clear();
         queue.drain();
     }
 

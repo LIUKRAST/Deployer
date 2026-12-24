@@ -3,16 +3,103 @@ package net.liukrast.deployer.lib.mixin;
 import com.llamalad7.mixinextras.expression.Definition;
 import com.llamalad7.mixinextras.expression.Expression;
 import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
+import com.llamalad7.mixinextras.injector.ModifyReturnValue;
 import com.llamalad7.mixinextras.sugar.Local;
 import com.simibubi.create.content.logistics.factoryBoard.FactoryPanelBehaviour;
 import com.simibubi.create.content.logistics.factoryBoard.FactoryPanelSupportBehaviour;
+import com.simibubi.create.foundation.blockEntity.SmartBlockEntity;
+import com.simibubi.create.foundation.blockEntity.behaviour.BlockEntityBehaviour;
 import net.liukrast.deployer.lib.logistics.board.AbstractPanelBehaviour;
+import net.liukrast.deployer.lib.logistics.board.PanelUpdateQueue;
+import net.liukrast.deployer.lib.logistics.board.connection.LinkConnection;
+import net.liukrast.deployer.lib.logistics.board.connection.LinkConnections;
+import net.liukrast.deployer.lib.logistics.board.connection.LinkedPositions;
+import net.liukrast.deployer.lib.mixinExtensions.FPSBExtension;
 import net.liukrast.deployer.lib.registry.DeployerPanelConnections;
+import net.minecraft.core.BlockPos;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
+import net.minecraft.nbt.Tag;
 import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Shadow;
+import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+
+import java.util.*;
 
 @Mixin(value = FactoryPanelSupportBehaviour.class, remap = false)
-public class FactoryPanelSupportBehaviourMixin {
+public abstract class FactoryPanelSupportBehaviourMixin extends BlockEntityBehaviour implements FPSBExtension {
+    @Unique private static final int deployer$CHECK_INTERVAL = 10;
+    @Unique private final Map<BlockPos, LinkConnection> deployer$sources = new LinkedHashMap<>();
+    @Unique private List<Object> deployer$lastValues = List.of();
+    @Unique private int deployer$checkTimer;
+
+    @Shadow public abstract boolean isOutput();
+    @Shadow public abstract void notifyLink();
+
+    public FactoryPanelSupportBehaviourMixin(SmartBlockEntity be) {
+        super(be);
+    }
+
+    @Override
+    public Map<BlockPos, LinkConnection> deployer$getSources() {
+        return deployer$sources;
+    }
+
+    @ModifyReturnValue(method = "shouldBePoweredTristate", at = @At("RETURN"))
+    private Boolean deployer$readLinks(Boolean original) {
+        if(original == null || original || isOutput() || deployer$sources.isEmpty()) return original;
+        var values = LinkConnections.values(FactoryPanelSupportBehaviour.class.cast(this), DeployerPanelConnections.REDSTONE.get());
+        return values == null ? null : (Boolean) values.stream().anyMatch(AbstractPanelBehaviour.ConnectionValue::value);
+    }
+
+    @Inject(method = "notifyPanels", at = @At("TAIL"))
+    private void deployer$notifyLinks(CallbackInfo ci) {
+        var queue = PanelUpdateQueue.getOrNull(getWorld());
+        if(queue != null) queue.notifySource(getPos());
+    }
+
+    // Finds the sources that were removed, loaded or that changed without telling anyone
+    @Inject(method = "tick", at = @At("TAIL"))
+    private void deployer$checkSources(CallbackInfo ci) {
+        if(deployer$sources.isEmpty() || deployer$checkTimer-- > 0) return;
+        deployer$checkTimer = deployer$CHECK_INTERVAL;
+        var level = getWorld();
+        var queue = PanelUpdateQueue.getOrNull(level);
+        if(queue == null) return;
+        boolean removed = deployer$sources.keySet().removeIf(pos -> level.isLoaded(pos) && !LinkConnections.canBeSource(level, pos));
+        List<Object> values = new ArrayList<>();
+        for(var link : deployer$sources.values()) {
+            BlockPos source = link.connection().from.pos();
+            queue.registerLink(source, getPos());
+            var type = level.isLoaded(source) ? LinkConnections.typeOf(level, FactoryPanelSupportBehaviour.class.cast(this), link.connection()) : null;
+            values.add(type == null ? Optional.empty() : LinkConnections.read(level, source, type));
+        }
+        if(removed) blockEntity.notifyUpdate();
+        if(!removed && values.equals(deployer$lastValues)) return;
+        deployer$lastValues = values;
+        if(!isOutput()) notifyLink();
+    }
+
+    @Inject(method = "write", at = @At("TAIL"))
+    private void deployer$writeSources(CompoundTag nbt, boolean clientPacket, CallbackInfo ci) {
+        if(deployer$sources.isEmpty()) return;
+        ListTag list = new ListTag();
+        for(LinkConnection link : deployer$sources.values()) list.add(link.write());
+        nbt.put(LinkedPositions.LINKED_SOURCES, list);
+    }
+
+    @Inject(method = "read", at = @At("TAIL"))
+    private void deployer$readSources(CompoundTag nbt, boolean clientPacket, CallbackInfo ci) {
+        deployer$sources.clear();
+        for(Tag tag : nbt.getList(LinkedPositions.LINKED_SOURCES, Tag.TAG_COMPOUND)) {
+            LinkConnection link = LinkConnection.read((CompoundTag) tag);
+            deployer$sources.put(link.connection().from.pos(), link);
+        }
+    }
+
     @Definition(id = "behaviour", local = @Local(type = FactoryPanelBehaviour.class))
     @Definition(id = "satisfied", field = "Lcom/simibubi/create/content/logistics/factoryBoard/FactoryPanelBehaviour;satisfied:Z")
     @Expression("behaviour.satisfied")

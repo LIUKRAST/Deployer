@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "redstone",
+  "ingredients": [
+    {
+      "item": "create:electron_tube"
+    },
+    {
+      "tag": "forge:ingots/brass"
+    },
+    {
+      "tag": "forge:string"
+    }
+  ],
+  "result": {
+    "count": 1,
+    "item": "deployer:connection_brush"
+  }
+}

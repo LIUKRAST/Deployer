@@ -1,5 +1,6 @@
 package net.liukrast.deployer.lib;
 
+import com.simibubi.create.AllCreativeModeTabs;
 import net.liukrast.deployer.lib.compat.fluidlogistics.FluidLogisticsCompat;
 import net.liukrast.deployer.lib.helper.Constants;
 import net.liukrast.deployer.lib.logistics.board.PanelUpdateQueue;
@@ -19,6 +20,7 @@ import net.minecraftforge.fml.config.ModConfig;
 import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.event.level.LevelEvent;
 import net.minecraftforge.registries.NewRegistryEvent;
+import net.minecraftforge.event.BuildCreativeModeTabContentsEvent;
 
 @Mod("deployer")
 public class Deployer {
@@ -38,6 +40,7 @@ public class Deployer {
         bus.addListener((DataPackRegistryEvent.NewRegistry event) ->
                 event.dataPackRegistry(FluidAssociations.REGISTRY, FluidAssociation.CODEC, FluidAssociation.CODEC));
         DeployerPanelConnections.register(bus);
+        DeployerDisplaySources.register(bus);
         DeployerDataComponentTypes.register(bus);
         DeployerItems.register(bus);
         DeployerPartialModels.init();
@@ -53,6 +56,11 @@ public class Deployer {
     @SubscribeEvent
     public void newRegistry(NewRegistryEvent event) {
         DeployerRegistries.init(event);
+    }
+
+    @SubscribeEvent
+    public void buildCreativeTabs(BuildCreativeModeTabContentsEvent event) {
+        if(event.getTab() == AllCreativeModeTabs.BASE_CREATIVE_TAB.get()) event.accept(DeployerItems.CONNECTION_BRUSH.get());
     }
 
     /* FORGE EVENTS */
