@@ -67,12 +67,26 @@ public class FactoryPanelConnectionHandlerMixin {
         if(!(from instanceof AbstractPanelBehaviour) && !(to instanceof AbstractPanelBehaviour))
             return error;
 
-        if(from instanceof AbstractPanelBehaviour apb) {
-            var error1 = apb.canPoint(to);
+        // Here "from" is the panel that was clicked first, which receives the connection
+        if(to instanceof AbstractPanelBehaviour apb) {
+            var error1 = apb.canPoint(from);
             if(error1 != null) return error1;
         }
-        if(to instanceof AbstractPanelBehaviour apb) return apb.canBePointed(from);
+        if(from instanceof AbstractPanelBehaviour apb) return apb.canBePointed(to);
         return null;
+    }
+
+    @ModifyReturnValue(
+            method = "checkForIssues(Lcom/simibubi/create/content/logistics/factoryBoard/FactoryPanelBehaviour;Lcom/simibubi/create/content/logistics/factoryBoard/FactoryPanelSupportBehaviour;)Ljava/lang/String;",
+            at = @At("RETURN")
+    )
+    private static String checkForBlockIssues(
+            String error,
+            @Local(argsOnly = true) FactoryPanelBehaviour from,
+            @Local(argsOnly = true) FactoryPanelSupportBehaviour to
+    ) {
+        if(error == null && from instanceof AbstractPanelBehaviour apb) return apb.canConnectToBlock(to.getPos());
+        return error;
     }
 
     @ModifyArg(method = "checkForIssues(Lcom/simibubi/create/content/logistics/factoryBoard/FactoryPanelBehaviour;Lcom/simibubi/create/content/logistics/factoryBoard/FactoryPanelSupportBehaviour;)Ljava/lang/String;", at = @At(value = "INVOKE", target = "Ljava/util/Optional;orElse(Ljava/lang/Object;)Ljava/lang/Object;"))
@@ -169,6 +183,6 @@ public class FactoryPanelConnectionHandlerMixin {
         if (!diff.closerThan(BlockPos.ZERO, 16))
             return "factory_panel.too_far_apart";
 
-        return null;
+        return from instanceof AbstractPanelBehaviour apb ? apb.canConnectToBlock(toPos) : null;
     }
 }

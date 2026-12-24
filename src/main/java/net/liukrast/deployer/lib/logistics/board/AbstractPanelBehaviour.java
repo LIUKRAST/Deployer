@@ -410,6 +410,19 @@ public abstract class AbstractPanelBehaviour extends FactoryPanelBehaviour imple
     }
 
     /**
+     * Checks if this panel can be connected to a block that is not a panel: a redstone or display link, or a block read
+     * through an extra connection, such as a lever.
+     *
+     * @param pos the position of the block
+     * @return a translation key if blocked, or {@code null} if allowed
+     * @since 1.3.1
+     */
+    @Nullable
+    public String canConnectToBlock(BlockPos pos) {
+        return null;
+    }
+
+    /**
      * Sends an update notification to all panels being pointed to by this instance.
      * Use this whenever your output value changes to trigger logic updates or
      * redstone re-evaluations in connected panels.

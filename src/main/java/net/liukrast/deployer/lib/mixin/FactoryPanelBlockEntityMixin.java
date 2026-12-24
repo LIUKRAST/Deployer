@@ -6,6 +6,7 @@ import com.simibubi.create.foundation.blockEntity.SmartBlockEntity;
 import com.simibubi.create.foundation.utility.CreateLang;
 import net.liukrast.deployer.lib.Deployer;
 import net.liukrast.deployer.lib.logistics.board.AbstractPanelBehaviour;
+import net.liukrast.deployer.lib.mixin.accessors.SmartBlockEntityAccessor;
 import net.liukrast.deployer.lib.registry.DeployerRegistries;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
@@ -56,7 +57,7 @@ public abstract class FactoryPanelBlockEntityMixin extends SmartBlockEntity {
             var behaviour = type.create(instance, slot);
             if(behaviour == null) continue;
             panels.put(slot, behaviour);
-            instance.attachBehaviourLate(behaviour);
+            deployer$attach(behaviour);
         }
     }
 
@@ -70,8 +71,15 @@ public abstract class FactoryPanelBlockEntityMixin extends SmartBlockEntity {
     private void deployer$resetToDefaultPanel(PanelSlot slot) {
         var instance = FactoryPanelBlockEntity.class.cast(this);
         var behaviour = new FactoryPanelBehaviour(instance, slot);
-        instance.attachBehaviourLate(behaviour);
+        deployer$attach(behaviour);
         panels.put(slot, behaviour);
+    }
+
+    // Block entities are read before they have a level when a chunk loads or a Ponder scene restarts: the first tick initializes them
+    @Unique
+    private void deployer$attach(FactoryPanelBehaviour behaviour) {
+        if(hasLevel()) attachBehaviourLate(behaviour);
+        else ((SmartBlockEntityAccessor) this).deployer$getBehaviours().put(behaviour.getType(), behaviour);
     }
 
     @Inject(method = "destroy", at = @At(value = "INVOKE", target = "Lcom/simibubi/create/foundation/blockEntity/SmartBlockEntity;destroy()V", shift = At.Shift.AFTER), cancellable = true)
