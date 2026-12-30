@@ -139,10 +139,15 @@ dependencies {
     compileOnly("dev.ryanhcode.sable:sable-neoforge-${minecraft_version}:${sable_version}")
     localRuntime("dev.ryanhcode.sable:sable-neoforge-${minecraft_version}:${sable_version}")
     compileOnly("maven.modrinth:createfluidlogistic:${fluidlogistics_version}")
+    compileOnly("curse.maven:create-systems-1850839:${create_systems_version}")
 
     localRuntime "curse.maven:kotlin-for-forge-351264:8335665"
     localRuntime "curse.maven:architectury-api-419699:8492726"
     localRuntime "curse.maven:observable-509575:6697124"
+
+    if (project.findProperty("withCS") == "true") {
+        localRuntime("curse.maven:create-systems-1850839:${create_systems_version}")
+    }
 
     if (project.findProperty("withFL") == "true") {
         localRuntime("maven.modrinth:QMGO17gm:${project.findProperty("fl_version") ?: "1.6.1"}")

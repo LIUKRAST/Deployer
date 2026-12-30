@@ -11,11 +11,11 @@ import org.spongepowered.asm.mixin.injection.ModifyVariable;
 
 @Mixin(RedstoneLinkBlock.class)
 public class RedstoneLinkBlockMixin {
-    // A link powered by other links only sends the strength it receives, a panel always sends 15
     @ModifyVariable(method = "updateTransmittedSignal", at = @At("STORE"), name = "powerFromPanels")
     private int deployer$keepSignalStrength(int powerFromPanels, @Local(argsOnly = true) Level level, @Local(argsOnly = true) BlockPos pos) {
         var link = LinkConnections.linkAt(level, pos);
-        if(powerFromPanels <= 0 || link == null || LinkConnections.sourcesOf(link).isEmpty() || LinkConnections.isPoweredByPanels(link)) return powerFromPanels;
-        return LinkConnections.signalStrength(link);
+        if(powerFromPanels <= 0 || link == null) return powerFromPanels;
+        int strength = Math.max(LinkConnections.panelStrength(link), LinkConnections.signalStrength(link));
+        return strength == 0 && LinkConnections.sourcesOf(link).isEmpty() ? powerFromPanels : strength;
     }
 }

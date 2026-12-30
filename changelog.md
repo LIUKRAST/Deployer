@@ -1,14 +1,9 @@
 Features
-- Connection Brush: a new item that connects gauges, links and blocks without opening any menu ([#34](https://github.com/LIUKRAST/Deployer/issues/34)). Click the first one, click along the surface to draw the path, then click the one that receives the connection. Left-click removes the last point, Sneak and right-click stops. The brush splashes and drips paint while you draw
-- Links connect directly to each other, without a gauge in between ([#34](https://github.com/LIUKRAST/Deployer/issues/34)): Redstone Links and Display Links of Create, the links of the addons (`AbstractPanelSupportBehaviour`) and, as senders, levers, buttons, signs and clipboards. The signal strength is kept. A Wrench on the line changes what it carries or removes it
-- Connections follow the path drawn with the Connection Brush ([#33](https://github.com/LIUKRAST/Deployer/issues/33)). Draw over an existing connection to change only its path; cycle the arrows with a Wrench to go back to the automatic ones
+- Connections between gauges and Redstone Links can carry the signal strength, from 0 to 15, instead of only on or off ([#38](https://github.com/LIUKRAST/Deployer/issues/38)). Use a Wrench on the connection to switch between Redstone and Numbers. It works both ways, Factory Gauges included
+- Same for two Redstone Links connected with the Connection Brush. New connections start on Redstone, which now sends the full signal: switch to Numbers to keep the strength. The ones you already have keep the strength and show up as Numbers
+- Gauges that only work with numbers can now be connected to Redstone Links
 
 Fixes
-- Re-Packagers no longer slow the server down while they wait for the missing packages of a large order
-- Loading gauges added by other mods no longer updates them before they are in a world, which crashed their Ponder scenes next to some mods ([CreateExtraGauges#142](https://github.com/LIUKRAST/CreateExtraGauges/issues/142))
-- Gauges that refuse a connection now say why, instead of showing "Panels connected" without connecting ([CreateExtraGauges#140](https://github.com/LIUKRAST/CreateExtraGauges/issues/140))
-- Connections made before their source had anything to output are drawn in the right color ([CreateExtraGauges#139](https://github.com/LIUKRAST/CreateExtraGauges/issues/139))
-
-API
-- `AbstractPanelBehaviour#canConnectToBlock`: whether a panel can be connected to a link or to a block such as a lever
-- On the client, `canPoint` and `canBePointed` are called on the right panel: they were swapped
+- Fixed a crash while drawing fluid pipes when the server config is not loaded ([#39](https://github.com/LIUKRAST/Deployer/issues/39))
+- Fixed the Delivery Hatch of Create Systems keeping the items instead of giving them to the player who ordered them ([#37](https://github.com/LIUKRAST/Deployer/issues/37))
+- Updated the Simplified Chinese translation, thanks to ChuijkYahus

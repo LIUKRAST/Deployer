@@ -10,6 +10,7 @@
     "BlockHelperMixin",
     "DisplayLinkBlockEntityMixin",
     "RedstoneLinkBlockMixin",
+    "RedstoneLinkBlockEntityMixin",
     "ChainConveyorBlockEntityMixin",
     "ChainConveyorRendererMixin",
     "ChainConveyorVisualMixin",
@@ -77,6 +78,7 @@
     "accessors.ValueListDisplaySourceAccessor",
     "accessors.ValueSettingsPacketAccessor",
     "compat.cmpackagecouriers.CardboardPlaneMixin",
+    "compat.create_systems.GenericOrderRequestPacketMixin",
     "compat.jei.GhostIngredientHandlerMixin",
     "compat.sable.SubLevelAssemblyHelperMixin"
   ],

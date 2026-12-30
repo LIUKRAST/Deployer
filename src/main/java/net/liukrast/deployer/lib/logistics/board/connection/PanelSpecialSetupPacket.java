@@ -116,12 +116,13 @@ public class PanelSpecialSetupPacket extends BlockEntityConfigurationPacket<Fact
                                         .withStyle(ChatFormatting.RED),
                                 true
                         );
-                } else if(source.isOutput() && AbstractPanelBehaviour.redstoneLinkModes((ProvidesConnection) behaviour).size() > 1) {
+                } else if(LinkConnections.panelModes(source, (ProvidesConnection) behaviour).size() > 1) {
                     FactoryPanelConnection conn = behaviour.targetedByLinks.get(from.pos());
-                    List<PanelConnection<?>> li = AbstractPanelBehaviour.redstoneLinkModes((ProvidesConnection) behaviour);
-                    var pc = ProvidesConnection.getCurrentConnection(conn, li::getFirst);
+                    List<PanelConnection<?>> li = LinkConnections.panelModes(source, (ProvidesConnection) behaviour);
+                    var pc = LinkConnections.panelMode(source, (ProvidesConnection) behaviour, conn);
                     PanelConnection<?> pc1 = li.get((li.indexOf(pc) + 1) % li.size());
                     ((FPCExtension)conn).deployer$setLinkMode(pc1);
+                    if(!source.isOutput()) source.notifyLink();
                     var id = DeployerRegistries.PANEL_CONNECTION.getKey(pc1);
                     if(id != null)
                         player.displayClientMessage(
@@ -132,14 +133,15 @@ public class PanelSpecialSetupPacket extends BlockEntityConfigurationPacket<Fact
                                 true
                         );
                 } else {
-                    boolean available = (source.isOutput() ? ((ProvidesConnection)behaviour).getInputConnections() : ((ProvidesConnection)behaviour).getOutputConnections()).contains(DeployerPanelConnections.REDSTONE.get());
-                    if(available) {
+                    List<PanelConnection<?>> li = LinkConnections.panelModes(source, (ProvidesConnection) behaviour);
+                    var id = li.isEmpty() ? null : DeployerRegistries.PANEL_CONNECTION.getKey(li.getFirst());
+                    if(id != null) {
                         player.displayClientMessage(
                                 Component.translatable(
                                                 "deployer.factory_panel.transferring_switch",
                                                 source.blockEntity instanceof DisplayLinkBlockEntity ?
                                                         Component.translatable("panel_connection.deployer.display") :
-                                                        Component.translatable("panel_connection.deployer.redstone"))
+                                                        Component.translatable("panel_connection." + id.getNamespace() + "." + id.getPath()))
                                         .withStyle(ChatFormatting.GREEN),
                                 true
                         );

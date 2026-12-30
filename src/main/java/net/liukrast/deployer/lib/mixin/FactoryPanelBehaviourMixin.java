@@ -68,12 +68,14 @@ public abstract class FactoryPanelBehaviourMixin extends FilteringBehaviour impl
     @Unique private final Map<BlockPos, FactoryPanelConnection> deployer$targetedByExtra = new LinkedHashMap<>();
     @Unique private final Set<PanelConnection<?>> deployer$connectionsIn = new LinkedHashSet<>();
     @Unique private final Map<PanelConnection<?>, Supplier<?>> deployer$connectionsOut = new LinkedHashMap<>();
+    @Unique private int deployer$notifiedStock;
     //endregion
     //region Shadow variables
     @Shadow public Map<FactoryPanelPosition, FactoryPanelConnection> targetedBy;
     @Shadow public UUID network;
     @Shadow public String recipeAddress;
     @Shadow public boolean satisfied;
+    @Shadow private int lastReportedLevelInStorage;
     @Shadow @Nullable public static FactoryPanelBehaviour at(BlockAndTintGetter world, FactoryPanelConnection connection) {throw new AssertionError("Mixin injection failed");}
     @Shadow protected abstract void sendEffect(FactoryPanelPosition fromPos, boolean success);
     @Shadow public abstract int getLevelInStorage();
@@ -413,11 +415,9 @@ public abstract class FactoryPanelBehaviourMixin extends FilteringBehaviour impl
                     () -> ProvidesConnection.getPossibleConnections(this, apsb).stream().findFirst().orElse(null);
             var pc = ProvidesConnection.getCurrentConnection(conn, def);
             ((FPCExtension)conn).deployer$setLinkMode(pc);
-        } else if(link.isOutput() && getInputConnections().contains(DeployerPanelConnections.REDSTONE.get()) || (!link.isOutput() && getOutputConnections().contains(DeployerPanelConnections.REDSTONE.get())))
-            ((FPCExtension)conn).deployer$setLinkMode(DeployerPanelConnections.REDSTONE.get());
-        else if(link.isOutput()) {
-            var derived = AbstractPanelBehaviour.redstoneLinkModes(this);
-            if(!derived.isEmpty()) ((FPCExtension)conn).deployer$setLinkMode(derived.getFirst());
+        } else {
+            var modes = LinkConnections.panelModes(link, this);
+            if(!modes.isEmpty()) ((FPCExtension)conn).deployer$setLinkMode(modes.getFirst());
         }
         if(FactoryPanelBehaviour.class.cast(this) instanceof AbstractPanelBehaviour apb)
             apb.onConnectionAdded(conn);
@@ -465,6 +465,22 @@ public abstract class FactoryPanelBehaviourMixin extends FilteringBehaviour impl
     private boolean deployer$readRedstoneInputs(boolean shouldPower) {
         var inputs = getAllValues(DeployerPanelConnections.REDSTONE.get());
         return inputs != null && inputs.contains(true);
+    }
+
+    @ModifyExpressionValue(method = "checkForRedstoneInput", at = @At(value = "INVOKE", target = "Lcom/simibubi/create/content/logistics/factoryBoard/FactoryPanelSupportBehaviour;shouldPanelBePowered()Z"))
+    private boolean deployer$ignoreNumberLinks(boolean original, @Local(name = "linkAt") FactoryPanelSupportBehaviour linkAt) {
+        return original && !LinkConnections.carriesStrength(linkAt, FactoryPanelBehaviour.class.cast(this));
+    }
+
+    @Inject(method = "tickStorageMonitor", at = @At("TAIL"))
+    private void deployer$notifyNumberLinks(CallbackInfo ci) {
+        if(getWorld().isClientSide || deployer$notifiedStock == lastReportedLevelInStorage) return;
+        deployer$notifiedStock = lastReportedLevelInStorage;
+        for(FactoryPanelConnection connection : targetedByLinks.values()) {
+            if(!getWorld().isLoaded(connection.from.pos())) continue;
+            var link = FactoryPanelBehaviour.linkAt(getWorld(), connection);
+            if(link != null && !link.isOutput() && LinkConnections.carriesStrength(link, FactoryPanelBehaviour.class.cast(this))) link.notifyLink();
+        }
     }
 
     @Definition(id = "shouldPower", local = @Local(type = boolean.class))

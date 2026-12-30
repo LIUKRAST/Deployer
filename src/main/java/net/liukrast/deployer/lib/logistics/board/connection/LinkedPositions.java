@@ -21,6 +21,7 @@ public final class LinkedPositions {
     private static final List<String> CONNECTION_LISTS = List.of("TargetedBy", "TargetedByLinks", "TargetedByExtra");
     private static final String LINKED_GAUGES = "LinkedGauges";
     @ApiStatus.Internal public static final String LINKED_SOURCES = "LinkedSources";
+    @ApiStatus.Internal public static final String STRENGTH_MODES = "DeployerStrengthModes";
     private static final List<Remapper> REMAPPERS = new CopyOnWriteArrayList<>(List.of(LinkedPositions::remapPanelLinks));
 
     private LinkedPositions() {}
@@ -80,6 +81,7 @@ public final class LinkedPositions {
         }
         if (from.contains(LINKED_GAUGES)) to.put(LINKED_GAUGES, from.get(LINKED_GAUGES).copy());
         if (from.contains(LINKED_SOURCES)) to.put(LINKED_SOURCES, from.get(LINKED_SOURCES).copy());
+        if (from.contains(STRENGTH_MODES)) to.put(STRENGTH_MODES, from.get(STRENGTH_MODES).copy());
     }
 
     private static boolean remapPanelPosition(CompoundTag position, Function<BlockPos, @Nullable BlockPos> map) {

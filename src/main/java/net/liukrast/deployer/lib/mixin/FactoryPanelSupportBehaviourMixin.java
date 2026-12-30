@@ -8,6 +8,7 @@ import com.llamalad7.mixinextras.sugar.Local;
 import com.mojang.serialization.Codec;
 import com.simibubi.create.content.logistics.factoryBoard.FactoryPanelBehaviour;
 import com.simibubi.create.content.logistics.factoryBoard.FactoryPanelSupportBehaviour;
+import com.simibubi.create.content.redstone.link.RedstoneLinkBlockEntity;
 import com.simibubi.create.foundation.blockEntity.SmartBlockEntity;
 import com.simibubi.create.foundation.blockEntity.behaviour.BlockEntityBehaviour;
 import net.createmod.catnip.codecs.CatnipCodecUtils;
@@ -16,6 +17,7 @@ import net.liukrast.deployer.lib.logistics.board.PanelUpdateQueue;
 import net.liukrast.deployer.lib.logistics.board.connection.LinkConnection;
 import net.liukrast.deployer.lib.logistics.board.connection.LinkConnections;
 import net.liukrast.deployer.lib.logistics.board.connection.LinkedPositions;
+import net.liukrast.deployer.lib.mixinExtensions.FPCExtension;
 import net.liukrast.deployer.lib.mixinExtensions.FPSBExtension;
 import net.liukrast.deployer.lib.registry.DeployerPanelConnections;
 import net.minecraft.core.BlockPos;
@@ -53,6 +55,7 @@ public abstract class FactoryPanelSupportBehaviourMixin extends BlockEntityBehav
     private Boolean deployer$readLinks(Boolean original) {
         if(original == null || original || isOutput() || deployer$sources.isEmpty()) return original;
         var values = LinkConnections.values(FactoryPanelSupportBehaviour.class.cast(this), DeployerPanelConnections.REDSTONE.get());
+        if(values != null && blockEntity instanceof RedstoneLinkBlockEntity) return LinkConnections.signalStrength(FactoryPanelSupportBehaviour.class.cast(this)) > 0;
         return values == null ? null : (Boolean) values.stream().anyMatch(AbstractPanelBehaviour.ConnectionValue::value);
     }
 
@@ -86,8 +89,9 @@ public abstract class FactoryPanelSupportBehaviourMixin extends BlockEntityBehav
 
     @Inject(method = "write", at = @At("TAIL"))
     private void deployer$writeSources(CompoundTag nbt, HolderLookup.Provider registries, boolean clientPacket, CallbackInfo ci) {
-        if(!deployer$sources.isEmpty())
-            nbt.put(LinkedPositions.LINKED_SOURCES, CatnipCodecUtils.encode(Codec.list(LinkConnection.CODEC), registries, List.copyOf(deployer$sources.values())).orElseThrow());
+        if(deployer$sources.isEmpty()) return;
+        nbt.put(LinkedPositions.LINKED_SOURCES, CatnipCodecUtils.encode(Codec.list(LinkConnection.CODEC), registries, List.copyOf(deployer$sources.values())).orElseThrow());
+        nbt.putBoolean(LinkedPositions.STRENGTH_MODES, true);
     }
 
     @Inject(method = "read", at = @At("TAIL"))
@@ -96,6 +100,11 @@ public abstract class FactoryPanelSupportBehaviourMixin extends BlockEntityBehav
         if(nbt.contains(LinkedPositions.LINKED_SOURCES))
             CatnipCodecUtils.decode(Codec.list(LinkConnection.CODEC), registries, nbt.get(LinkedPositions.LINKED_SOURCES)).orElse(List.of())
                     .forEach(link -> deployer$sources.put(link.connection().from.pos(), link));
+        if(nbt.getBoolean(LinkedPositions.STRENGTH_MODES) || !(blockEntity instanceof RedstoneLinkBlockEntity)) return;
+        for(var link : deployer$sources.values()) {
+            var connection = (FPCExtension) link.connection();
+            if(connection.deployer$getLinkMode() == DeployerPanelConnections.REDSTONE.get()) connection.deployer$setLinkMode(null);
+        }
     }
 
     @Definition(id = "behaviour", local = @Local(type = FactoryPanelBehaviour.class))
@@ -103,6 +112,8 @@ public abstract class FactoryPanelSupportBehaviourMixin extends BlockEntityBehav
     @Expression("behaviour.satisfied")
     @ModifyExpressionValue(method = "shouldBePoweredTristate", at = @At("MIXINEXTRAS:EXPRESSION"))
     private boolean shouldBePoweredTristate(boolean original, @Local(name = "behaviour") FactoryPanelBehaviour behaviour) {
+        FactoryPanelSupportBehaviour link = FactoryPanelSupportBehaviour.class.cast(this);
+        if(LinkConnections.carriesStrength(link, behaviour)) return LinkConnections.panelStrength(link, behaviour) > 0;
         if(behaviour instanceof AbstractPanelBehaviour apb) return apb.getConnectionValue(DeployerPanelConnections.REDSTONE.get()).orElse(false);
         return original;
     }
@@ -112,6 +123,7 @@ public abstract class FactoryPanelSupportBehaviourMixin extends BlockEntityBehav
     @Expression("behaviour.count != 0")
     @ModifyExpressionValue(method = "shouldBePoweredTristate", at = @At("MIXINEXTRAS:EXPRESSION"))
     private boolean shouldBePoweredTriState$1(boolean original, @Local(name = "behaviour") FactoryPanelBehaviour behaviour) {
+        if(LinkConnections.carriesStrength(FactoryPanelSupportBehaviour.class.cast(this), behaviour)) return true;
         return behaviour instanceof AbstractPanelBehaviour panel ? panel.getOutputConnections().contains(DeployerPanelConnections.REDSTONE.get()) : original;
     }
 }
