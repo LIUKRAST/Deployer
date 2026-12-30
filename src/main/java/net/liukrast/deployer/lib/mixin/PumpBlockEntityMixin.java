@@ -27,7 +27,7 @@ public class PumpBlockEntityMixin {
     private void hasReachedValidEndpoint(LevelAccessor world, BlockFace blockFace, boolean pull, CallbackInfoReturnable<Boolean> cir, @Local(name = "blockEntity") BlockEntity blockEntity, @Local(name = "connectedPos") BlockPos connectedPos, @Local(name = "face") Direction face) {
         if(blockEntity != null) return;
         if(!(world instanceof Level level)) return;
-        if(!DeployerConfig.Server.BLOCK_CAPABILITY_FIX.getAsBoolean() && !world.getBlockState(connectedPos).is(DeployerTags.Blocks.OVERRIDE_BLOCK_CAPABILITY_FIX)) return;
+        if(!DeployerConfig.Server.isBlockCapabilityFixEnabled() && !world.getBlockState(connectedPos).is(DeployerTags.Blocks.OVERRIDE_BLOCK_CAPABILITY_FIX)) return;
         IFluidHandler capability = level.getCapability(Capabilities.FluidHandler.BLOCK, connectedPos, face.getOpposite());
         if(capability == null) return;
         cir.setReturnValue(true);

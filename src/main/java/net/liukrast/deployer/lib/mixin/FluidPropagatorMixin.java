@@ -18,9 +18,9 @@ import org.spongepowered.asm.mixin.injection.At;
 public class FluidPropagatorMixin {
     @ModifyReturnValue(method = "hasFluidCapability", at = @At("RETURN"))
     private static boolean hasFluidCapability(boolean original, @Local(argsOnly = true, name = "arg0") BlockGetter world, @Local(argsOnly = true) BlockPos pos, @Local(argsOnly = true) Direction side) {
-        BlockState state = world.getBlockState(pos);
-        if(!DeployerConfig.Server.BLOCK_CAPABILITY_FIX.getAsBoolean() && !state.is(DeployerTags.Blocks.OVERRIDE_BLOCK_CAPABILITY_FIX)) return original;
         if(!(world instanceof Level level)) return original;
+        BlockState state = level.getBlockState(pos);
+        if(!DeployerConfig.Server.isBlockCapabilityFixEnabled() && !state.is(DeployerTags.Blocks.OVERRIDE_BLOCK_CAPABILITY_FIX)) return original;
         return level.getCapability(Capabilities.FluidHandler.BLOCK, pos, side) != null;
     }
 }

@@ -29,5 +29,9 @@ public class DeployerConfig {
                 .defineInRange("factoryPanelMaxCyclesPerTick", 16, 0, Integer.MAX_VALUE);
 
         static final ModConfigSpec SPEC = BUILDER.build();
+
+        public static boolean isBlockCapabilityFixEnabled() {
+            return SPEC.isLoaded() ? BLOCK_CAPABILITY_FIX.getAsBoolean() : BLOCK_CAPABILITY_FIX.getDefault();
+        }
     }
 }

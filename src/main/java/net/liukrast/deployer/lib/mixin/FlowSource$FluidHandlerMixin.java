@@ -38,7 +38,7 @@ public abstract class FlowSource$FluidHandlerMixin extends FlowSource {
         if(!original) {
             BlockPos pos = ((FlowSourceAccessor)this).getLocation().getConnectedPos();
             if(level instanceof ServerLevel serverLevel) {
-                if(DeployerConfig.Server.BLOCK_CAPABILITY_FIX.getAsBoolean() || level.getBlockState(pos).is(DeployerTags.Blocks.OVERRIDE_BLOCK_CAPABILITY_FIX))
+                if(DeployerConfig.Server.isBlockCapabilityFixEnabled() || level.getBlockState(pos).is(DeployerTags.Blocks.OVERRIDE_BLOCK_CAPABILITY_FIX))
                     fluidHandlerCache = ICapabilityProvider.of((invalidate) -> BlockCapabilityCache.create(
                             Capabilities.FluidHandler.BLOCK,
                             serverLevel,
