@@ -177,6 +177,11 @@ public class FactoryPanelRendererMixin {
             line.set(pc == null ? deployer$INACTIVE : deployer$getPanelColor(pc, apsb));
             dots.set(ConnectionLine.unpackDots(line.get()));
         } else {
+            if(LinkConnections.carriesStrength(sbe, behaviour)) {
+                line.set(DeployerPanelConnections.NUMBERS.get().getColor(0f));
+                dots.set(ConnectionLine.unpackDots(line.get()));
+                return;
+            }
             if(!(behaviour instanceof AbstractPanelBehaviour apb)) return; // If normal panel, and normal link, return to sourcecode
             var toCheck = sbe.isOutput() ? ((ProvidesConnection)behaviour).getInputConnections() : ((ProvidesConnection)behaviour).getOutputConnections();
             var linkMode = sbe.isOutput() ? ProvidesConnection.getCurrentConnection(connection, () -> null) : null;

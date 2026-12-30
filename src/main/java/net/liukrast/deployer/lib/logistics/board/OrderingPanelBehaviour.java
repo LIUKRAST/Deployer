@@ -155,7 +155,7 @@ public abstract class OrderingPanelBehaviour extends AbstractPanelBehaviour impl
                 FactoryPanelSupportBehaviour linkAt = linkAt(getWorld(), connection);
                 if (linkAt == null)
                     return;
-                shouldPower |= linkAt.shouldPanelBePowered();
+                shouldPower |= linkAt.shouldPanelBePowered() && !LinkConnections.carriesStrength(linkAt, this);
             }
 
             if (shouldPower != redstonePowered) {

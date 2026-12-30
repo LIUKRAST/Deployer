@@ -4,6 +4,7 @@ import com.mojang.serialization.Codec;
 import com.simibubi.create.AllPartialModels;
 import com.simibubi.create.content.logistics.factoryBoard.*;
 import com.simibubi.create.content.redstone.displayLink.DisplayLinkBlock;
+import com.simibubi.create.content.redstone.link.RedstoneLinkBlockEntity;
 import com.simibubi.create.content.schematics.requirement.ItemRequirement;
 import com.simibubi.create.foundation.blockEntity.behaviour.ValueBoxTransform;
 import com.simibubi.create.foundation.blockEntity.behaviour.ValueSettingsBoard;
@@ -205,11 +206,15 @@ public abstract class AbstractPanelBehaviour extends FactoryPanelBehaviour imple
             return PanelValue.of(apsb.getConnectionValue(connection));
         }
         var redstone = DeployerPanelConnections.REDSTONE.get();
-        var pc = ProvidesConnection.getCurrentConnection(position, () -> redstone);
+        var pc = LinkConnections.panelMode(linkAt, (ProvidesConnection) source, position);
+        if(pc == null) pc = ProvidesConnection.getCurrentConnection(position, () -> redstone);
         if(pc != connection) return PanelValue.empty();
         if(connection == redstone) {
             //noinspection unchecked
             return PanelValue.of((T)(Boolean)linkAt.shouldPanelBePowered());
+        }
+        if(connection == DeployerPanelConnections.NUMBERS.get() && linkAt.blockEntity instanceof RedstoneLinkBlockEntity redstoneLink) {
+            return PanelValue.of((T)(Float)(float)redstoneLink.getReceivedSignal());
         }
         return PanelValue.of(connection.convert(redstone, linkAt.shouldPanelBePowered()));
     }

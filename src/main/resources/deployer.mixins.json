@@ -11,6 +11,7 @@
   "mixins": [
     "BlockHelperMixin",
     "DisplayLinkBlockEntityMixin",
+    "RedstoneLinkBlockEntityMixin",
     "RedstoneLinkBlockMixin",
     "ChainConveyorBlockEntityMixin",
     "ChainConveyorRendererMixin",

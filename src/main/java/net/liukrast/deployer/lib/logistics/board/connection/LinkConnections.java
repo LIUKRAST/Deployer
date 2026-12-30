@@ -72,12 +72,19 @@ public final class LinkConnections {
      */
     public static List<PanelConnection<?>> possibleTypes(Level level, BlockPos source, FactoryPanelSupportBehaviour receiver) {
         Collection<PanelConnection<?>> outputs = outputs(level, source);
-        if(isDisplay(receiver)) return List.copyOf(outputs);
+        PanelConnection<?> redstone = DeployerPanelConnections.REDSTONE.get(), numbers = DeployerPanelConnections.NUMBERS.get();
+        FactoryPanelSupportBehaviour link = linkAt(level, source);
+        boolean hasStrength = outputs.contains(numbers) || link != null && link.blockEntity instanceof RedstoneLinkBlockEntity;
+        if(isDisplay(receiver)) {
+            Set<PanelConnection<?>> out = new LinkedHashSet<>(outputs);
+            if(hasStrength) out.add(numbers);
+            return List.copyOf(out);
+        }
+        if(hasStrength && receiver.blockEntity instanceof RedstoneLinkBlockEntity) return List.of(redstone, numbers);
         Collection<PanelConnection<?>> inputs = receiver instanceof AbstractPanelSupportBehaviour support ? support.getInputConnections() : List.of(DeployerPanelConnections.REDSTONE.get());
         Set<PanelConnection<?>> out = new LinkedHashSet<>();
         for(PanelConnection<?> input : inputs) if(outputs.contains(input)) out.add(input);
         for(PanelConnection<?> input : inputs) if(input.canReadFromAny(outputs)) out.add(input);
-        PanelConnection<?> redstone = DeployerPanelConnections.REDSTONE.get(), numbers = DeployerPanelConnections.NUMBERS.get();
         if(inputs.contains(redstone) && outputs.contains(numbers)) out.add(redstone);
         if(inputs.contains(numbers) && outputs.contains(redstone)) out.add(numbers);
         return List.copyOf(out);
@@ -89,7 +96,12 @@ public final class LinkConnections {
 
     @Nullable
     public static PanelConnection<?> typeOf(Level level, FactoryPanelSupportBehaviour receiver, FactoryPanelConnection connection) {
-        return ProvidesConnection.getCurrentConnection(connection, () -> possibleTypes(level, connection.from.pos(), receiver).stream().findFirst().orElse(null));
+        return ProvidesConnection.getCurrentConnection(connection, () -> {
+            List<PanelConnection<?>> types = possibleTypes(level, connection.from.pos(), receiver);
+            PanelConnection<?> numbers = DeployerPanelConnections.NUMBERS.get();
+            if(receiver.blockEntity instanceof RedstoneLinkBlockEntity && types.contains(numbers)) return numbers;
+            return types.isEmpty() ? null : types.get(0);
+        });
     }
 
     /**
@@ -141,23 +153,74 @@ public final class LinkConnections {
         return out;
     }
 
-    public static boolean isPoweredByPanels(FactoryPanelSupportBehaviour receiver) {
+    public static List<PanelConnection<?>> panelModes(FactoryPanelSupportBehaviour link, ProvidesConnection panel) {
+        PanelConnection<?> redstone = DeployerPanelConnections.REDSTONE.get(), numbers = DeployerPanelConnections.NUMBERS.get();
+        boolean hasStrength = link.blockEntity instanceof RedstoneLinkBlockEntity;
+        if(link.isOutput()) {
+            List<PanelConnection<?>> modes = AbstractPanelBehaviour.redstoneLinkModes(panel);
+            if(hasStrength && !modes.contains(numbers) && panel.getInputConnections().contains(numbers)) modes.add(numbers);
+            return modes;
+        }
+        List<PanelConnection<?>> modes = new ArrayList<>();
+        Set<PanelConnection<?>> outputs = panel.getOutputConnections();
+        if(outputs.contains(redstone)) modes.add(redstone);
+        if(hasStrength && outputs.contains(numbers)) modes.add(numbers);
+        return modes;
+    }
+
+    @Nullable
+    public static PanelConnection<?> panelMode(FactoryPanelSupportBehaviour link, ProvidesConnection panel, FactoryPanelConnection connection) {
+        PanelConnection<?> current = ((FPCExtension) connection).deployer$getLinkMode();
+        List<PanelConnection<?>> modes = panelModes(link, panel);
+        if(modes.contains(current)) return current;
+        return modes.isEmpty() ? null : modes.get(0);
+    }
+
+    public static boolean carriesStrength(FactoryPanelSupportBehaviour link, FactoryPanelBehaviour panel) {
+        FactoryPanelConnection connection = panel.targetedByLinks.get(link.getPos());
+        return connection != null && link.blockEntity instanceof RedstoneLinkBlockEntity
+                && panelMode(link, (ProvidesConnection) panel, connection) == DeployerPanelConnections.NUMBERS.get();
+    }
+
+    private static int toSignal(float value) {
+        return (int) Math.max(0, Math.min(value, FULL_POWER));
+    }
+
+    public static int panelStrength(FactoryPanelSupportBehaviour link, FactoryPanelBehaviour panel) {
+        ProvidesConnection provider = (ProvidesConnection) panel;
+        if(carriesStrength(link, panel)) return toSignal(provider.getConnectionValue(DeployerPanelConnections.NUMBERS).orElse(0f));
+        boolean powered = panel instanceof AbstractPanelBehaviour
+                ? provider.getConnectionValue(DeployerPanelConnections.REDSTONE).orElse(false)
+                : panel.satisfied && panel.count != 0;
+        return powered ? (int) FULL_POWER : 0;
+    }
+
+    public static int panelStrength(FactoryPanelSupportBehaviour receiver) {
+        int strength = 0;
         for(FactoryPanelPosition pos : receiver.getLinkedPanels()) {
             FactoryPanelBehaviour panel = receiver.getWorld().isLoaded(pos.pos()) ? FactoryPanelBehaviour.at(receiver.getWorld(), pos) : null;
-            if(panel == null || !panel.isActive()) continue;
-            if(((ProvidesConnection) panel).getConnectionValue(DeployerPanelConnections.REDSTONE).orElse(false)) return true;
+            if(panel != null && panel.isActive()) strength = Math.max(strength, panelStrength(receiver, panel));
         }
-        return false;
+        return strength;
     }
 
     /**
      * @return the strongest signal the link receives from other links, from 0 to 15
      */
     public static int signalStrength(FactoryPanelSupportBehaviour receiver) {
+        Level level = receiver.getWorld();
+        PanelConnection<Boolean> redstone = DeployerPanelConnections.REDSTONE.get();
+        PanelConnection<Float> numbers = DeployerPanelConnections.NUMBERS.get();
         float strength = 0;
-        for(BlockPos source : sourcesOf(receiver).keySet())
-            if(receiver.getWorld().isLoaded(source)) strength = Math.max(strength, read(receiver.getWorld(), source, DeployerPanelConnections.NUMBERS.get()).orElse(0f));
-        return (int) Math.min(strength, FULL_POWER);
+        for(LinkConnection link : sourcesOf(receiver).values()) {
+            BlockPos source = link.connection().from.pos();
+            if(!level.isLoaded(source)) continue;
+            float value = typeOf(level, receiver, link.connection()) == numbers
+                    ? read(level, source, numbers).orElse(0f)
+                    : read(level, source, redstone).orElse(false) ? FULL_POWER : 0;
+            strength = Math.max(strength, value);
+        }
+        return toSignal(strength);
     }
 
     /**
@@ -185,7 +248,7 @@ public final class LinkConnections {
         Map<BlockPos, LinkConnection> sources = sourcesOf(receiver);
         LinkConnection previous = sources.get(from.pos());
         FactoryPanelConnection connection = new FactoryPanelConnection(from, 1);
-        PanelConnection<?> type = previous != null ? ((FPCExtension) previous.connection()).deployer$getLinkMode() : null;
+        PanelConnection<?> type = previous != null ? typeOf(level, receiver, previous.connection()) : null;
         if(type == null) type = possibleTypes(level, from.pos(), receiver).get(0);
         ((FPCExtension) connection).deployer$setLinkMode(type);
         if(ConnectionPath.matches(path, connection, stateOf(receiver), to)) ((FPCExtension) connection).deployer$setDrawnPath(List.copyOf(path));
