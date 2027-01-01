@@ -20,6 +20,7 @@ import com.simibubi.create.foundation.block.IBE;
 import net.liukrast.deployer.lib.compat.fluidlogistics.FluidLogisticsCompat;
 import net.liukrast.deployer.lib.logistics.board.AbstractPanelBehaviour;
 import net.liukrast.deployer.lib.logistics.board.PanelBlockItem;
+import net.liukrast.deployer.lib.mixinExtensions.FPBEExtension;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
@@ -84,8 +85,7 @@ public abstract class FactoryPanelBlockMixin extends Block implements IBE<Factor
     public @NotNull List<ItemStack> getDrops(@NotNull BlockState state, LootParams.@NotNull Builder params) {
         if(params.getOptionalParameter(LootContextParams.BLOCK_ENTITY) instanceof FactoryPanelBlockEntity fpbe) {
             List<ItemStack> out = new ArrayList<>();
-            for(var panel : fpbe.panels.values()) {
-                if(!panel.active) continue;
+            for(var panel : ((FPBEExtension) fpbe).deployer$getPanelsToDrop()) {
                 if(panel instanceof AbstractPanelBehaviour ab) out.addAll(ab.getItemDrops(state, params));
                 else out.add(FluidLogisticsCompat.getPanelDrop(panel, AllBlocks.FACTORY_GAUGE.asStack()));
             }

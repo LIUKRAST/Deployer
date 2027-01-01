@@ -7,6 +7,7 @@ import com.simibubi.create.foundation.utility.CreateLang;
 import net.liukrast.deployer.lib.Deployer;
 import net.liukrast.deployer.lib.logistics.board.AbstractPanelBehaviour;
 import net.liukrast.deployer.lib.mixin.accessors.SmartBlockEntityAccessor;
+import net.liukrast.deployer.lib.mixinExtensions.FPBEExtension;
 import net.liukrast.deployer.lib.registry.DeployerRegistries;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
@@ -23,14 +24,16 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 import java.util.EnumMap;
+import java.util.List;
 import java.util.UUID;
 
 import static com.simibubi.create.content.logistics.factoryBoard.FactoryPanelBlock.PanelSlot;
 
 @Mixin(FactoryPanelBlockEntity.class)
-public abstract class FactoryPanelBlockEntityMixin extends SmartBlockEntity {
+public abstract class FactoryPanelBlockEntityMixin extends SmartBlockEntity implements FPBEExtension {
 
     @Shadow public EnumMap<PanelSlot, FactoryPanelBehaviour> panels;
+    @Unique private List<FactoryPanelBehaviour> deployer$destroyedPanels;
 
     public FactoryPanelBlockEntityMixin(BlockEntityType<?> type, BlockPos pos, BlockState state) {
         super(type, pos, state);
@@ -81,6 +84,21 @@ public abstract class FactoryPanelBlockEntityMixin extends SmartBlockEntity {
     private void deployer$attach(FactoryPanelBehaviour behaviour) {
         if(hasLevel()) attachBehaviourLate(behaviour);
         else ((SmartBlockEntityAccessor) this).deployer$getBehaviours().put(behaviour.getType(), behaviour);
+    }
+
+    @Unique
+    private List<FactoryPanelBehaviour> deployer$activePanels() {
+        return panels.values().stream().filter(FactoryPanelBehaviour::isActive).toList();
+    }
+
+    @Override
+    public List<FactoryPanelBehaviour> deployer$getPanelsToDrop() {
+        return deployer$destroyedPanels != null ? deployer$destroyedPanels : deployer$activePanels();
+    }
+
+    @Inject(method = "destroy", at = @At("HEAD"))
+    private void deployer$keepPanelsToDrop(CallbackInfo ci) {
+        if(deployer$destroyedPanels == null) deployer$destroyedPanels = deployer$activePanels();
     }
 
     @Inject(method = "destroy", at = @At(value = "INVOKE", target = "Lcom/simibubi/create/foundation/blockEntity/SmartBlockEntity;destroy()V", shift = At.Shift.AFTER), cancellable = true)
